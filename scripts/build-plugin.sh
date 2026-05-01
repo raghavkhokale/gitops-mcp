@@ -1,0 +1,162 @@
+#!/usr/bin/env bash
+# build-plugin.sh — Mirror p1as-mcp Claude Code surface into the p1as-claude-plugins repo.
+#
+# Usage:
+#   ./scripts/build-plugin.sh [<target-plugin-repo-path>]
+#
+# Defaults:
+#   target = ../p1as-claude-plugins (sibling directory)
+#
+# What it does:
+#   1. Validates that .claude/skills/, .claude/agents/, and .mcp.json exist in this repo.
+#   2. Mirrors .claude/skills/ → <target>/p1as/skills/
+#   3. Mirrors .claude/agents/ → <target>/p1as/agents/
+#   4. Mirrors .mcp.json       → <target>/p1as/.mcp.json
+#   5. Reads version from setup.py and updates <target>/p1as/.claude-plugin/plugin.json.
+#   6. Prints a summary of everything mirrored.
+#
+# Prerequisites: bash 4+, rsync, python3 (for version extraction).
+
+set -euo pipefail
+
+# ---------------------------------------------------------------------------
+# Configuration
+# ---------------------------------------------------------------------------
+SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+REPO_ROOT="$(cd "${SCRIPT_DIR}/.." && pwd)"
+TARGET_REPO="${1:-${REPO_ROOT}/../p1as-claude-plugins}"
+TARGET_REPO="$(cd "${TARGET_REPO}" && pwd)"  # resolve to absolute path
+
+SKILLS_SRC="${REPO_ROOT}/.claude/skills"
+AGENTS_SRC="${REPO_ROOT}/.claude/agents"
+HOOKS_SRC="${REPO_ROOT}/.claude/hooks"
+MCP_SRC="${REPO_ROOT}/.mcp.json"
+CLAUDE_MD_SRC="${REPO_ROOT}/CLAUDE.md"
+
+SKILLS_DST="${TARGET_REPO}/p1as/skills"
+AGENTS_DST="${TARGET_REPO}/p1as/agents"
+HOOKS_DST="${TARGET_REPO}/p1as/hooks"
+MCP_DST="${TARGET_REPO}/p1as/.mcp.json"
+CLAUDE_MD_DST="${TARGET_REPO}/p1as/CLAUDE.md"
+PLUGIN_JSON="${TARGET_REPO}/p1as/.claude-plugin/plugin.json"
+
+# ---------------------------------------------------------------------------
+# Helpers
+# ---------------------------------------------------------------------------
+info()  { echo "[build-plugin] $*"; }
+error() { echo "[build-plugin] ERROR: $*" >&2; exit 1; }
+
+# ---------------------------------------------------------------------------
+# Validation — source files must exist (Phase A creates them)
+# ---------------------------------------------------------------------------
+info "Validating source files in ${REPO_ROOT} ..."
+
+missing=()
+[[ -d "${SKILLS_SRC}" ]] || missing+=(".claude/skills/")
+[[ -d "${AGENTS_SRC}" ]] || missing+=(".claude/agents/")
+[[ -d "${HOOKS_SRC}" ]]  || missing+=(".claude/hooks/")
+[[ -f "${MCP_SRC}" ]]    || missing+=(".mcp.json")
+[[ -f "${CLAUDE_MD_SRC}" ]] || missing+=("CLAUDE.md")
+
+if [[ ${#missing[@]} -gt 0 ]]; then
+    error "The following required source paths do not exist in ${REPO_ROOT}:
+$(printf '  - %s\n' "${missing[@]}")
+
+These are created by Phase A of the refactor. Run Phase A first, or confirm you
+are executing this script from the correct repo root."
+fi
+
+info "All source paths validated."
+
+# ---------------------------------------------------------------------------
+# Validate target repo
+# ---------------------------------------------------------------------------
+[[ -d "${TARGET_REPO}" ]] || error "Target repo not found: ${TARGET_REPO}"
+[[ -f "${PLUGIN_JSON}" ]] || error "plugin.json not found at ${PLUGIN_JSON} — target repo may be incomplete."
+
+info "Target repo: ${TARGET_REPO}"
+
+# ---------------------------------------------------------------------------
+# Mirror skills
+# ---------------------------------------------------------------------------
+info "Mirroring .claude/skills/ → p1as/skills/ ..."
+mkdir -p "${SKILLS_DST}"
+rsync -av --delete --exclude='_*' "${SKILLS_SRC}/" "${SKILLS_DST}/"
+SKILLS_COUNT="$(find "${SKILLS_DST}" -name "SKILL.md" | wc -l | tr -d ' ')"
+
+# ---------------------------------------------------------------------------
+# Mirror agents
+# ---------------------------------------------------------------------------
+info "Mirroring .claude/agents/ → p1as/agents/ ..."
+mkdir -p "${AGENTS_DST}"
+rsync -av --delete --exclude='_*' "${AGENTS_SRC}/" "${AGENTS_DST}/"
+AGENTS_COUNT="$(find "${AGENTS_DST}" -name "*.md" | wc -l | tr -d ' ')"
+
+# ---------------------------------------------------------------------------
+# Mirror hooks (SessionStart hook injects CLAUDE.md into context)
+# ---------------------------------------------------------------------------
+info "Mirroring .claude/hooks/ → p1as/hooks/ ..."
+mkdir -p "${HOOKS_DST}"
+rsync -av --delete --exclude='_*' "${HOOKS_SRC}/" "${HOOKS_DST}/"
+chmod +x "${HOOKS_DST}"/*.sh 2>/dev/null || true
+
+# ---------------------------------------------------------------------------
+# Mirror CLAUDE.md (loaded into session context by hooks/inject-rules.sh)
+# ---------------------------------------------------------------------------
+info "Mirroring CLAUDE.md → p1as/CLAUDE.md ..."
+cp -f "${CLAUDE_MD_SRC}" "${CLAUDE_MD_DST}"
+
+# ---------------------------------------------------------------------------
+# Mirror .mcp.json
+# ---------------------------------------------------------------------------
+info "Mirroring .mcp.json → p1as/.mcp.json ..."
+cp -f "${MCP_SRC}" "${MCP_DST}"
+
+# ---------------------------------------------------------------------------
+# Sync version from setup.py → plugin.json
+# ---------------------------------------------------------------------------
+info "Reading version from setup.py ..."
+VERSION="$(grep -E '^\s*version\s*=' setup.py | head -1 | sed -E 's/.*version[[:space:]]*=[[:space:]]*["'"'"']([^"'"'"']+)["'"'"'].*/\1/')"
+if [[ -z "${VERSION}" ]]; then
+    err "Could not parse version from setup.py"
+    exit 1
+fi
+info "Found version: ${VERSION}"
+
+# Update the version field in plugin.json using python3 (avoids jq dependency)
+python3 - <<PYEOF
+import json, sys
+
+with open("${PLUGIN_JSON}") as f:
+    data = json.load(f)
+
+data["version"] = "${VERSION}"
+
+with open("${PLUGIN_JSON}", "w") as f:
+    json.dump(data, f, indent=2)
+    f.write("\n")
+
+print("[build-plugin] plugin.json version set to ${VERSION}")
+PYEOF
+
+# ---------------------------------------------------------------------------
+# Summary
+# ---------------------------------------------------------------------------
+echo ""
+echo "================================================================"
+echo "  build-plugin.sh — Mirror complete"
+echo "================================================================"
+echo "  Source repo   : ${REPO_ROOT}"
+echo "  Target repo   : ${TARGET_REPO}"
+echo "  Skills mirrored : ${SKILLS_COUNT} SKILL.md files → p1as/skills/"
+echo "  Agents mirrored : ${AGENTS_COUNT} .md files     → p1as/agents/"
+echo "  MCP config    : .mcp.json → p1as/.mcp.json"
+echo "  Plugin version  : ${VERSION} (written to p1as/.claude-plugin/plugin.json)"
+echo "================================================================"
+echo ""
+echo "Next steps:"
+echo "  cd ${TARGET_REPO}"
+echo "  git add -A"
+echo "  git commit -m \"chore: mirror p1as plugin v${VERSION}\""
+echo "  git tag v${VERSION}"
+echo "  git push && git push --tags"

@@ -1,0 +1,1 @@
+../p1as/scripts/heal-plugin-install.sh

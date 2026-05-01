@@ -1,0 +1,11 @@
+{
+  "_comment": "Bash allowlist deltas for the cluster category. Merged into .claude/settings.json's permissions.allow array by scripts/toggle-category.sh enable cluster.",
+  "permissions_allow_add": [
+    "Bash(kubectl get *)",
+    "Bash(tsh ls *)",
+    "Bash(tsh status *)",
+    "Bash(tsh kube ls *)",
+    "Bash(aws sts get-caller-identity *)",
+    "Bash(aws sso *)"
+  ]
+}

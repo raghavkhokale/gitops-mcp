@@ -1,0 +1,23 @@
+# - Whitelisted IP's for public access
+# - {% for c in vpc_cidr %}{{c}}, {% endfor %} Tenant {{environment}} environment VPC CIDR range
+# - 127.0.0.1 - Localhost, necessary for cli access and automation
+
+dsconfig create-connection-handler --handler-name "External Connection Handler" \
+     --type ldap \
+     --set enabled:true \
+     --set listen-port:2636 \
+     --set use-ssl:true \
+     --set ssl-cert-nickname:server-cert \
+     --set key-manager-provider:JKS \
+     --set trust-manager-provider:JKS \
+     --set ssl-client-auth-policy:disabled
+
+dsconfig set-connection-handler-prop \
+     --handler-name "External Connection Handler" \
+     --set allowed-client:127.0.0.1/32 \
+     {% for c in vpc_cidr %}
+     --set allowed-client:{{ c }} \
+     {% endfor %}
+     {% for c in client_cidr %}
+     --set allowed-client:{{ c }}
+     {% endfor %}

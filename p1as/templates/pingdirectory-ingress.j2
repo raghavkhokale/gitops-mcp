@@ -1,0 +1,29 @@
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: {{ ingress_name }}-http-ext-ingress
+  namespace: ping-cloud
+  annotations:
+    nginx.ingress.kubernetes.io/backend-protocol: "HTTPS"
+    nginx.ingress.kubernetes.io/force-ssl-redirect: "true"
+spec:
+  ingressClassName: nginx-public
+  tls:
+  - hosts:
+    {% for h in hosts %}
+    - {{ h }}
+    {% endfor %}
+    secretName: {{ secret_name }}
+  rules:
+  {% for h in hosts %}
+  - host: {{ h }}
+    http:
+      paths:
+      - pathType: Prefix
+        path: /
+        backend:
+          service:
+            name: pingdirectory-http
+            port:
+              number: {{ port }}
+  {% endfor %}

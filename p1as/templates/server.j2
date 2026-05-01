@@ -1,0 +1,41 @@
+#!/usr/bin/env python3
+from os import remove, _exit
+from threading import Thread
+from time import sleep
+from flask import Flask, request
+
+app = Flask(__name__)
+
+def shutdown_server():
+    sleep(180)
+    try:
+        remove('{{work_dir}}/server.py')
+        remove('{{work_dir}}/base64_encoded.py')
+    except Exception as e:
+        print(f'Error when deleting files: {e}')
+    _exit(0)
+
+def schedule_shutdown():
+    shutdown_thread = Thread(target=shutdown_server)
+    shutdown_thread.start()
+
+@app.route('/liveness', methods=['GET'])
+def liveness():
+    return "Server is live."
+
+@app.route('/upload', methods=['POST'])
+def upload_file():
+    if 'file' not in request.files:
+        return 'No file part'
+
+    f = request.files['file']
+    if f.filename == '':
+        return 'No selected file'
+
+    filepath = f'{{work_dir}}/{f.filename}'
+    f.save(filepath)
+    return 'success'
+
+if __name__ == '__main__':
+    schedule_shutdown()
+    app.run(host='0.0.0.0', port={{port}})

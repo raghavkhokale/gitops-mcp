@@ -1,0 +1,146 @@
+# release.yml — Triggered on version tag push (e.g. v0.2.0).
+#
+# What this workflow does:
+#   1. Builds the p1as-mcp Python wheel + sdist.
+#   2. Creates a GitHub Release and attaches the dist assets.
+#   3. Clones the p1as-claude-plugins repo (via deploy key) and mirrors
+#      the Claude Code surface (skills, agents, .mcp.json) into it, then
+#      commits and tags the plugin repo at the same version.
+#
+# ONE-TIME SETUP REQUIRED (per repo admin):
+# -----------------------------------------
+# The plugin mirror step authenticates to p1as-claude-plugins via an SSH
+# deploy key rather than a PAT so that no personal tokens need rotating.
+#
+#   1. Generate a dedicated deploy key pair (no passphrase):
+#        ssh-keygen -t ed25519 -C "p1as-mcp-release-bot" -f /tmp/p1as_deploy_key
+#
+#   2. Add the PUBLIC key as a deploy key in the p1as-claude-plugins repo:
+#        GitHub → p1as-claude-plugins → Settings → Deploy keys
+#        Title: "p1as-mcp release bot"
+#        Check "Allow write access"
+#
+#   3. Add the PRIVATE key as a repository secret in THIS (p1as-mcp) repo:
+#        GitHub → p1as-mcp → Settings → Secrets and variables → Actions
+#        Name: PLUGINS_REPO_DEPLOY_KEY
+#        Value: (contents of /tmp/p1as_deploy_key)
+#
+#   4. Delete the local key files:
+#        rm /tmp/p1as_deploy_key /tmp/p1as_deploy_key.pub
+#
+# Once that is done the git push at the end of this workflow will work
+# automatically on every tagged release.
+# -----------------------------------------
+
+name: Release
+
+on:
+  push:
+    tags:
+      - "v*"
+
+permissions:
+  contents: write  # needed for gh release create
+
+jobs:
+  release:
+    name: Build, publish, and mirror plugin
+    runs-on: ubuntu-latest
+
+    steps:
+      # ------------------------------------------------------------------
+      # 1. Checkout p1as-mcp
+      # ------------------------------------------------------------------
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      # ------------------------------------------------------------------
+      # 2. Set up Python
+      # ------------------------------------------------------------------
+      - name: Set up Python 3.11
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      # ------------------------------------------------------------------
+      # 3. Install build tooling
+      # ------------------------------------------------------------------
+      - name: Install build dependencies
+        run: pip install build twine
+
+      # ------------------------------------------------------------------
+      # 4. Build wheel + sdist
+      # ------------------------------------------------------------------
+      - name: Build distribution packages
+        run: python -m build
+
+      # ------------------------------------------------------------------
+      # 5. Create GitHub Release with dist assets
+      # ------------------------------------------------------------------
+      - name: Create GitHub Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create "${{ github.ref_name }}" dist/* \
+            --title "Release ${{ github.ref_name }}" \
+            --generate-notes
+
+      # ------------------------------------------------------------------
+      # 6. Configure SSH deploy key for the plugins repo
+      # ------------------------------------------------------------------
+      - name: Configure SSH deploy key for plugins repo
+        env:
+          PLUGINS_REPO_DEPLOY_KEY: ${{ secrets.PLUGINS_REPO_DEPLOY_KEY }}
+        run: |
+          mkdir -p ~/.ssh
+          echo "${PLUGINS_REPO_DEPLOY_KEY}" > ~/.ssh/plugins_deploy_key
+          chmod 600 ~/.ssh/plugins_deploy_key
+          # Add GitHub to known_hosts so the clone doesn't prompt
+          ssh-keyscan -H github.com >> ~/.ssh/known_hosts
+          # Tell SSH to use this key for github.com
+          cat >> ~/.ssh/config <<'EOF'
+          Host github.com
+            IdentityFile ~/.ssh/plugins_deploy_key
+            StrictHostKeyChecking yes
+          EOF
+
+      # ------------------------------------------------------------------
+      # 7. Clone the p1as-claude-plugins repo
+      # ------------------------------------------------------------------
+      - name: Clone p1as-claude-plugins
+        run: |
+          git clone git@github.com:ping-internal/p1as-claude-plugins.git \
+            /tmp/p1as-claude-plugins
+
+      # ------------------------------------------------------------------
+      # 8. Run build-plugin.sh to mirror skills/agents/.mcp.json + bump version
+      # ------------------------------------------------------------------
+      - name: Mirror plugin surface
+        run: |
+          bash scripts/build-plugin.sh /tmp/p1as-claude-plugins
+
+      # ------------------------------------------------------------------
+      # 9. Commit and tag the plugins repo at the same version
+      #    (NOTE: the git push requires PLUGINS_REPO_DEPLOY_KEY to be
+      #    configured per the setup instructions at the top of this file.)
+      # ------------------------------------------------------------------
+      - name: Commit and push plugin mirror
+        run: |
+          cd /tmp/p1as-claude-plugins
+
+          git config user.name  "p1as-release-bot"
+          git config user.email "noreply@ping-rocks.github.com"
+
+          git add -A
+          # Only commit if there are actual changes
+          if ! git diff --cached --quiet; then
+            git commit -m "chore: mirror p1as plugin ${{ github.ref_name }}"
+          else
+            echo "No changes to commit in plugin repo."
+          fi
+
+          git tag "${{ github.ref_name }}"
+
+          # REQUIRES: PLUGINS_REPO_DEPLOY_KEY secret to be configured (see setup above).
+          git push origin main
+          git push origin "${{ github.ref_name }}"
