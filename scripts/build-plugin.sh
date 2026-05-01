@@ -32,12 +32,17 @@ AGENTS_SRC="${REPO_ROOT}/.claude/agents"
 HOOKS_SRC="${REPO_ROOT}/.claude/hooks"
 MCP_SRC="${REPO_ROOT}/.mcp.json"
 CLAUDE_MD_SRC="${REPO_ROOT}/CLAUDE.md"
+# CLAUDE.md is split into smaller files (claude-*.md) loaded via @-imports
+# from the top-level CLAUDE.md. Mirror all of them as siblings so the imports
+# resolve in the plugin cache and in ~/.claude/ when the SessionStart hook
+# copies them into place.
 
 SKILLS_DST="${TARGET_REPO}/p1as/skills"
 AGENTS_DST="${TARGET_REPO}/p1as/agents"
 HOOKS_DST="${TARGET_REPO}/p1as/hooks"
 MCP_DST="${TARGET_REPO}/p1as/.mcp.json"
 CLAUDE_MD_DST="${TARGET_REPO}/p1as/CLAUDE.md"
+CLAUDE_PARTS_DST_DIR="${TARGET_REPO}/p1as"
 PLUGIN_JSON="${TARGET_REPO}/p1as/.claude-plugin/plugin.json"
 
 # ---------------------------------------------------------------------------
@@ -101,10 +106,19 @@ rsync -av --delete --exclude='_*' "${HOOKS_SRC}/" "${HOOKS_DST}/"
 chmod +x "${HOOKS_DST}"/*.sh 2>/dev/null || true
 
 # ---------------------------------------------------------------------------
-# Mirror CLAUDE.md (loaded into session context by hooks/inject-rules.sh)
+# Mirror CLAUDE.md + claude-*.md split files (loaded via @-imports)
 # ---------------------------------------------------------------------------
 info "Mirroring CLAUDE.md → p1as/CLAUDE.md ..."
 cp -f "${CLAUDE_MD_SRC}" "${CLAUDE_MD_DST}"
+
+PARTS_FOUND=0
+for part in "${REPO_ROOT}"/claude-*.md; do
+    if [[ -f "${part}" ]]; then
+        cp -f "${part}" "${CLAUDE_PARTS_DST_DIR}/$(basename "${part}")"
+        PARTS_FOUND=$((PARTS_FOUND + 1))
+    fi
+done
+info "Mirrored ${PARTS_FOUND} claude-*.md split file(s) → p1as/"
 
 # ---------------------------------------------------------------------------
 # Mirror .mcp.json

@@ -3,7 +3,7 @@ from setuptools import setup, find_packages
 
 setup(
     name="p1as",
-    version="0.1.23",
+    version="0.1.24",
     description="P1AS Platform — Unified CLI and MCP Server",
     packages=find_packages(),
     include_package_data=True,
