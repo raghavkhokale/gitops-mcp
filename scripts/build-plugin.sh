@@ -127,30 +127,54 @@ info "Mirroring .mcp.json → p1as/.mcp.json ..."
 cp -f "${MCP_SRC}" "${MCP_DST}"
 
 # ---------------------------------------------------------------------------
-# Sync version from setup.py → plugin.json
+# Sync version from setup.py → plugin.json AND marketplace.json
+# (single source of truth: setup.py. Both downstream files mirror it.)
 # ---------------------------------------------------------------------------
 info "Reading version from setup.py ..."
-VERSION="$(grep -E '^\s*version\s*=' setup.py | head -1 | sed -E 's/.*version[[:space:]]*=[[:space:]]*["'"'"']([^"'"'"']+)["'"'"'].*/\1/')"
+VERSION="$(grep -E '^\s*version\s*=' "${REPO_ROOT}/setup.py" | head -1 | sed -E 's/.*version[[:space:]]*=[[:space:]]*["'"'"']([^"'"'"']+)["'"'"'].*/\1/')"
 if [[ -z "${VERSION}" ]]; then
     err "Could not parse version from setup.py"
     exit 1
 fi
 info "Found version: ${VERSION}"
 
-# Update the version field in plugin.json using python3 (avoids jq dependency)
-python3 - <<PYEOF
-import json, sys
+MARKETPLACE_JSON="${TARGET_REPO}/.claude-plugin/marketplace.json"
 
-with open("${PLUGIN_JSON}") as f:
-    data = json.load(f)
+# Update plugin.json AND marketplace.json so they stay in lockstep
+VERSION="${VERSION}" PLUGIN_JSON="${PLUGIN_JSON}" MARKETPLACE_JSON="${MARKETPLACE_JSON}" python3 - <<'PYEOF'
+import json, os, sys
 
-data["version"] = "${VERSION}"
+version = os.environ["VERSION"]
+plugin_json_path = os.environ["PLUGIN_JSON"]
+marketplace_json_path = os.environ["MARKETPLACE_JSON"]
 
-with open("${PLUGIN_JSON}", "w") as f:
-    json.dump(data, f, indent=2)
+# 1. plugin.json — single 'version' field
+with open(plugin_json_path) as f:
+    plugin = json.load(f)
+plugin["version"] = version
+with open(plugin_json_path, "w") as f:
+    json.dump(plugin, f, indent=2)
     f.write("\n")
+print(f"[build-plugin] plugin.json version set to {version}")
 
-print("[build-plugin] plugin.json version set to ${VERSION}")
+# 2. marketplace.json — version lives inside plugins[<name='p1as'>].version
+if os.path.exists(marketplace_json_path):
+    with open(marketplace_json_path) as f:
+        marketplace = json.load(f)
+    updated = False
+    for p in marketplace.get("plugins", []):
+        if p.get("name") == "p1as":
+            p["version"] = version
+            updated = True
+    if updated:
+        with open(marketplace_json_path, "w") as f:
+            json.dump(marketplace, f, indent=2)
+            f.write("\n")
+        print(f"[build-plugin] marketplace.json plugins[name=p1as].version set to {version}")
+    else:
+        print(f"[build-plugin] WARN: no plugins[name=p1as] entry found in marketplace.json")
+else:
+    print(f"[build-plugin] WARN: {marketplace_json_path} not found — skipping marketplace.json sync")
 PYEOF
 
 # ---------------------------------------------------------------------------
