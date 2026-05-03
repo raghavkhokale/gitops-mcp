@@ -3,7 +3,7 @@
    per-config substitution. #}
 {%- set mcp_prefix = cfg.org.product_prefix | replace('-', '_') -%}
 {%- set search_hint -%}
-{%- if cfg.knowledge.docs.provider == "confluence" -%}org-wide search (e.g. Glean, Polaris) for cross-system queries
+{%- if cfg.knowledge.docs.provider == "confluence" -%}your org-wide search tool for cross-system queries
 {%- elif cfg.knowledge.docs.provider == "markdown" -%}local Markdown docs under `{{ cfg.knowledge.docs.local_root }}`
 {%- else -%}your org's search tool, if any{%- endif -%}
 {%- endset -%}

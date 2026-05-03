@@ -29,7 +29,7 @@ SERVER_PY = REPO_ROOT / "gitops_mcp" / "server.py"
 DEFAULT_SKILLS_OUT = REPO_ROOT / "build" / "skills"
 OVERRIDES_DIR = REPO_ROOT / ".claude" / "skills" / "_overrides"
 
-# Tools to skip (handled by Polaris's Atlassian/Glean MCPs or out of scope)
+# Tools to skip (handled by other MCP servers or out of scope)
 SKIP_PREFIXES = ("jira_", "docs_", "upgrade_")
 
 # Honor the same feature gate the server uses — categories listed in

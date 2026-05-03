@@ -90,12 +90,11 @@ class Environment:
         self.platform_version: str = self.base_env_vars['K8S_GIT_BRANCH']
         self.platform_version_short: str = '.'.join(self.platform_version.split('.')[:2])
 
-        # Microservices directories in the config repo (CSR).
-        # TODO(phase-4): the "legacy-" prefix is legacy; should derive
-        # from cfg.org.product_prefix once the config-driven adapter lands.
-        from gitops_mcp.manifest.generator import _MICROSERVICE_PREFIX
+        # Microservice directories in the config repo. Discovered at runtime;
+        # any directory other than the well-known infra/values dirs is
+        # treated as a microservice root.
         self.microservices: dict[str, str] = {
-            d.name.removeprefix(_MICROSERVICE_PREFIX): d for d in self.csr_path.iterdir()
+            d.name: d for d in self.csr_path.iterdir()
             if d.is_dir() and d.name not in ["k8s-configs", "values-files", ".git"]
         }
 
