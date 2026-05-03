@@ -1,0 +1,170 @@
+{# Reference data — almost entirely config-driven. Plan said
+   "~10% survives"; the surviving structural bits are the dispatch
+   matrix shape and the ticket-tracker conventions header. #}
+{%- set mcp_prefix = cfg.org.product_prefix | replace('-', '_') -%}
+{%- set skill_prefix = cfg.org.product_prefix | replace('_', '-') -%}
+{%- set workspace = cfg.cluster_access.workspace_root -%}
+{%- set has_jira = cfg.knowledge.tickets.provider == "jira" -%}
+{%- set has_gh_issues = cfg.knowledge.tickets.provider == "github_issues" -%}
+{%- set has_confluence = cfg.knowledge.docs.provider == "confluence" -%}
+{%- set has_markdown_docs = cfg.knowledge.docs.provider == "markdown" -%}
+{%- set has_artifacts = cfg.artifacts.provider != "none" -%}
+{%- set cluster_disabled = "cluster" in cfg.cluster_access.disabled_categories -%}
+## Skill dispatch matrix
+
+When a user's request arrives (via `/{{ skill_prefix }}:do` or directly), use this table to route:
+
+| User-intent signal | Skill / Workflow / Agent |
+|---|---|
+| "patch", "apply patch", "kustomize", "kust patch", "custom patch", "custom-patches.yaml" | `/{{ skill_prefix }}:patch` (Workflow B specialization) |
+| "rotate secrets", "expiring cert", "renew TLS", "secret rotation", "cert-host", "create sealed secret", "kubeseal" | `/{{ skill_prefix }}:rotate-secrets` (Workflow B specialization) |
+| "resume", "pick up where I left off", "continue the work", "what was I doing" | `/{{ skill_prefix }}:resume` |
+| "file a bug about {{ cfg.org.product_prefix }}-mcp", "{{ cfg.org.product_prefix }}-mcp is broken", "feedback about this tool" | `/{{ skill_prefix }}:feedback` |
+| "list tenants", "show me all tenants" | `/{{ skill_prefix }}:tenant-list` (Workflow A) |
+| "what envs does X have", "list environments for X" | `/{{ skill_prefix }}:tenant-envs` (Workflow A) |
+{%- if has_confluence or has_markdown_docs %}
+| "known gotchas for X", "what's quirky about X" | `/{{ skill_prefix }}:tenant-gotchas` (Workflow A) |
+{%- endif %}
+| "list sealed secrets in X", "what secrets exist in X" | `/{{ skill_prefix }}:secret-list` (Workflow A) |
+| "list current patches in X", "what patches are applied" | `/{{ skill_prefix }}:patch-list` (Workflow A) |
+{%- if has_artifacts %}
+| "list artifacts", "what's in the artifacts bucket" | `/{{ skill_prefix }}:artifact-list` (Workflow A) |
+{%- endif %}
+| "search X repo for Y", "grep the X repo" | `/{{ skill_prefix }}:repo-search` (Workflow A) |
+| "diff X repo between A and B" | `/{{ skill_prefix }}:repo-diff` (Workflow A) |
+| "get SSM parameter X", "fetch SSM at path Y" | `/{{ skill_prefix }}:ssm-get-parameter` / `/{{ skill_prefix }}:ssm-get-by-path` (Workflow A) |
+| "EKS SSM params for X" | `/{{ skill_prefix }}:ssm-eks-parameters` (Workflow A) |
+| "references", "where do I find X info" | `/{{ skill_prefix }}:references` |
+| Cluster READ operations (query, logs, get, describe, drift detect, health, incident investigation) | {% if cluster_disabled %}Cluster category currently disabled — generate kubectl command for the user to run.{% else %}Use the cluster MCP tools (read side only).{% endif %} |
+| Cluster MUTATION operations (exec, apply, delete, scale, restart, drain, etc.) | **NEVER execute.** Per the "Cluster mutations are NEVER permitted" rule, analyze the request, produce a recommended command/script with sources, and hand off. |
+| Secret creation / rotation with agent mode | `@"{{ skill_prefix }}:secrets (agent)"` |
+
+---
+
+## Active skills + agents
+
+See the dispatch matrix above for routing. Skills are loaded from `.claude/skills/`. Agents
+from `.claude/agents/`.
+
+| Skill | Purpose |
+|---|---|
+| `/{{ skill_prefix }}:do` | General-purpose router — classifies input and dispatches to the right skill |
+| `/{{ skill_prefix }}:patch` | Apply a kustomize/custom patch via Workflow B (patch-specific phases) |
+| `/{{ skill_prefix }}:rotate-secrets` | Rotate sealed secrets via Workflow B (secret-specific phases) |
+| `/{{ skill_prefix }}:resume` | Resume an interrupted approval-gated flow |
+| `/{{ skill_prefix }}:feedback` | File a bug/feedback ticket about `{{ cfg.org.product_prefix }}-mcp` itself |
+
+| Agent | Purpose |
+|---|---|
+| `@"{{ skill_prefix }}:secrets (agent)"` | Sealed-secret creation and rotation against the config repo (config-repo git only) |
+
+{% if cluster_disabled -%}
+### Currently disabled categories
+
+The `cluster` category is **disabled by feature flag** — all `cluster_*` MCP tools and
+related skills are gated off until cluster read-access is provisioned for this install.
+
+If a user asks for any cluster operation (read OR mutation): do NOT attempt to call
+`mcp__{{ mcp_prefix }}__cluster_*` (not registered). Generate the equivalent kubectl/cli command for
+the user to run themselves.
+
+**When the cluster category is later re-enabled, READ operations only.** Cluster mutations are
+forbidden permanently per the "Cluster mutations are NEVER permitted" rule above — that rule
+is independent of the category gate. Re-enabling the cluster category just unlocks
+`kubectl get` / `kubectl describe` / `kubectl logs` and similar read tools; it does NOT
+enable any mutating operation.
+
+**To re-enable** (read side only): remove `cluster` from `cluster_access.disabled_categories`
+in `gitops.yaml`, regenerate skills via `make skills`, and restart Claude Code.
+{%- endif %}
+
+---
+
+## Reference data
+{% if has_jira %}
+### Jira / Confluence conventions
+
+**{{ cfg.knowledge.tickets.instances | length }} Jira instance{{ "s" if cfg.knowledge.tickets.instances | length != 1 else "" }}:**
+{%- for inst in cfg.knowledge.tickets.instances %}
+- {{ inst.name | capitalize }} — `{{ inst.base_url }}` — project key{{ "s" if inst.projects | length != 1 else "" }}: {{ inst.projects | map('tojson') | join(", ") if inst.projects else "(none specified)" }}
+{%- endfor %}
+
+{% if has_confluence and cfg.knowledge.docs.space_keys -%}
+Tenant gotchas live in Confluence space{{ "s" if cfg.knowledge.docs.space_keys | length != 1 else "" }} `{{ cfg.knowledge.docs.space_keys | join(", ") }}`.
+- Access via `mcp__{{ mcp_prefix }}__tenant_gotchas(tenant, region)`.
+{%- endif %}
+
+Use Atlassian MCP (`mcp__atlassian__*`) for create/update against Jira/Confluence.
+{%- elif has_gh_issues %}
+### Tickets — GitHub Issues
+{% for inst in cfg.knowledge.tickets.instances %}
+- {{ inst.name | capitalize }} — `{{ inst.base_url }}`
+{%- endfor %}
+
+Use the `gh` CLI for direct ops, or the bundled `mcp__{{ mcp_prefix }}__org_query` for high-level
+searches.
+{%- endif %}
+
+### Tenant data source
+
+Tenants come from the configured git host: `{{ cfg.git_host.base_url }}`.
+
+- Group/owner: `{{ cfg.git_host.config_repo.org_or_group or "(unset — see gitops.yaml)" }}`
+- Config-repo pattern: `{{ cfg.git_host.config_repo.name_pattern }}`
+{%- if cfg.git_host.config_repo.fallbacks %}
+- Fallback patterns:
+{%- for f in cfg.git_host.config_repo.fallbacks %}
+  - `{{ f }}`
+{%- endfor %}
+{%- endif %}
+
+### Git host repo URL patterns
+
+**Provider:** {{ cfg.git_host.provider }} at `{{ cfg.git_host.base_url }}`.
+
+**Config-repo URL pattern:** `{{ cfg.git_host.base_url }}/{{ cfg.git_host.config_repo.org_or_group }}/{{ cfg.git_host.config_repo.name_pattern }}`
+{%- if cfg.git_host.profile_repo.enabled %}
+
+**Profile-repo URL pattern:** `https://{{ cfg.git_host.profile_repo.host or (cfg.git_host.base_url | replace('https://','') | replace('http://','')) }}/{{ cfg.git_host.config_repo.org_or_group }}/{{ cfg.git_host.profile_repo.name_pattern }}`
+{%- endif %}
+
+**Local clones:** `{{ workspace }}/<tenant>/config-repo`{% if cfg.git_host.profile_repo.enabled %} and `{{ workspace }}/<tenant>/profile-repo`{% endif %}.
+
+### Env → branch mapping
+{% for env, branch in cfg.git_host.branch_map.items() -%}
+- `{{ env }}` → `{{ branch }}`
+{% endfor %}
+
+{% if has_artifacts -%}
+### Artifacts ({{ cfg.artifacts.provider | upper }})
+{% if cfg.artifacts.buckets.primary -%}
+- Primary bucket: `{{ cfg.artifacts.buckets.primary }}`
+{% endif -%}
+{% if cfg.artifacts.buckets.binary -%}
+- Binary bucket: `{{ cfg.artifacts.buckets.binary }}`
+{% endif -%}
+{%- endif %}
+
+---
+
+{% if has_jira or has_confluence -%}
+## Atlassian MCP notes
+
+This tool talks to Jira/Confluence through the Atlassian MCP server (registered in `.mcp.json`
+at the project root). If the MCP is unreachable, report the error verbatim — do not fall back
+to direct API calls.
+
+---
+{%- endif %}
+
+## Extending `{{ cfg.org.product_prefix }}-mcp`
+
+- MCP tools: `gitops_mcp/tools/*.py` — each file corresponds to a tool category
+- Server registration: `gitops_mcp/server.py` — `@mcp.tool()` decorated functions appear as
+  `mcp__{{ mcp_prefix }}__<function_name>` (the `mcp__{{ mcp_prefix }}__` prefix is set by your `.mcp.json`).
+- Operation skills: auto-generated from docstrings by `scripts/gen-operation-skills.py` — edit
+  the docstring and run `make skills` to regenerate into `build/skills/`.
+- Backend adapters: `gitops_mcp/adapters/{git_host,cd,identity,knowledge}` — pluggable per
+  provider; configured via `gitops.yaml`.
+- Audit logging: all tool calls go through `gitops_mcp/middleware.py`; logs land under
+  `~/.config/gitops-mcp/logs/`.

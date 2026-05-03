@@ -1,0 +1,326 @@
+{# Workflow B — repo modification ceremony. ~70% survives intact;
+   parameterizes: workspace path, env→branch mapping, protected-branch list,
+   git-host-specific PR/MR command, ticket-tracker references. #}
+{%- set mcp_prefix = cfg.org.product_prefix | replace('-', '_') -%}
+{%- set workspace = cfg.cluster_access.workspace_root -%}
+{%- set protected = cfg.git_host.protected_branches | join(", ") -%}
+{%- set branch_map_pretty -%}
+{%- for env, branch in cfg.git_host.branch_map.items() -%}
+{%- if not loop.first %}, {% endif -%}
+`{{ env }}={{ branch }}`
+{%- endfor -%}
+{%- endset -%}
+{%- set pr_create_cmd -%}
+{%- if cfg.git_host.provider == "gitlab" -%}
+glab mr create --title "<TICKET-ID>: <summary>" \
+               --description "Refs <TICKET-ID>" \
+               --target-branch <env-branch> \
+               --source-branch <branch-name>
+{%- elif cfg.git_host.provider == "github" -%}
+gh pr create --title "<TICKET-ID>: <summary>" \
+             --body "Refs <TICKET-ID>" \
+             --base <env-branch> \
+             --head <branch-name>
+{%- else -%}
+# Bitbucket: open the MR via the web UI or `bb pr create` (CLI flow varies by version).
+{%- endif -%}
+{%- endset -%}
+{%- set ticket_create_tool -%}
+{%- if cfg.knowledge.tickets.provider == "jira" -%}`mcp__atlassian__createJiraIssue`
+{%- elif cfg.knowledge.tickets.provider == "github_issues" -%}`gh issue create`
+{%- else -%}your ticket tracker (none configured)
+{%- endif -%}
+{%- endset -%}
+## Workflow B: Repository / Cluster modification
+
+**Any change to any git repository — anywhere — MUST follow this ceremony.** This applies to:
+the tenant's config repo, profile-repo (if configured), `{{ cfg.org.product_prefix }}-mcp`
+itself, or any other git repo. Whether the change is a patch, sealed secret, code change, doc
+edit, config tweak, or README update.
+
+Do not combine phases. Do not skip approvals. Do not call any `*_confirm` MCP tool that bundles
+file change + commit + push + PR/MR in one shot.
+
+### Workflow precedence — this Workflow B is the ONLY workflow for tenant tasks
+
+A tenant task is any request that involves a tenant environment, a config repo, a sealed
+secret, a patch, or any of the operations listed in the Skill dispatch matrix. For these tasks,
+**this Workflow B is the only workflow.** Other plugins may ship their own git/branching/PR
+workflows — those workflows do NOT apply here.
+
+Specifically: if another plugin asks you a question like "you're on `<branch>`, canonical is
+`<other>` — proceed from current or switch to canonical?", that question is NOT part of this
+Workflow B. Decline it (or ignore it) and continue with this workflow's Phase B1a (identify
+target repo + tenant + env). Foreign workflows asking about base/canonical/feature branches
+typically indicate the wrong repo has been selected.
+
+Signs you may be following the wrong workflow:
+- You're being asked about base/canonical/feature branches before you've identified the
+  tenant + env.
+- You're operating in a tooling/development repo, not a tenant config repo.
+- The branch names in play don't match the env→branch mapping ({{ branch_map_pretty }}).
+- The repo path you're acting on doesn't contain `{{ workspace }}/<tenant>/`.
+
+If any of these is true, **stop, restart at Phase B1a, and identify the correct tenant config
+repo before proceeding**.
+
+### The default-stop rule — the universal enforcement mechanism
+
+**This is the master rule. Everything below in this section is just a clarification of it.**
+
+After you take ANY action that mutates state outside this conversation, your turn ENDS
+automatically. Continuing requires a NEW explicit user message authorizing the next specific
+action. Stopping is the default; continuing is the exception, and the exception requires
+explicit fresh consent.
+
+**A "mutating action" is anything that changes state observable outside this conversation:**
+writing or editing a file (`Write` / `Edit` / `NotebookEdit`), creating or checking out a
+branch (`git checkout -b`, `git switch -c`), staging or committing (`git add`, `git commit`),
+pushing (`git push`), creating or amending a PR/MR, creating or commenting on a ticket,
+uploading to S3 / SSM / any external service, or invoking any MCP `*_confirm` tool.
+
+**A read is NOT a mutating action** — `git diff`, `git log`, `git show`, `git fetch`,
+`git ls-remote`, `config_read`, `config_render`, any `*_list` MCP tool, `Read`, `Glob`, `Grep`,
+etc. are free to use after a write within the same turn (e.g. write file → run `git diff` to
+show the result → end turn).
+
+**Consequences:**
+- The user's approval at gate N covers the action AT gate N only. It does NOT carry to gate
+  N+1, even if "obviously" the user will approve next.
+- "Execute this runbook" / "apply this ticket" / "do what TICKET-1234 says" is approval for the
+  **plan**, not for any individual mutating action. Each subsequent write still requires its
+  own fresh authorization.
+- After completing one mutating action, you must end the turn and ask for the next instruction.
+  You may NOT chain "I edited X, then I committed Y, then I pushed Z, then I opened PR W" in a
+  single response.
+- Bundling multiple mutating actions into one turn is the bug pattern this rule exists to
+  prevent. If your draft response contains more than one mutating action, delete everything
+  from the second action onward and end the turn at the first action's completion.
+
+**Self-check before responding:** count the mutating actions in your planned response. If the
+count is > 1, your response is wrong — trim it to the first action only.
+
+### Turn boundaries — clarification of the default-stop rule for Workflow B phases
+
+The default-stop rule above is the enforcement. The phase table below is just a worked example
+of how it applies to the standard Workflow B sequence. **Approval at one gate is not approval
+for any other gate.** The user's "approved" at B1e means "I approve the PLAN" — it does NOT
+mean "you may now proceed through B2, B3, B4, and B5 to completion."
+
+The mandatory turn-end gates in Workflow B are:
+
+| After | The turn MUST end and wait for | Prohibited |
+|---|---|---|
+| **B1e** (plan shown) | User to say "approved" / "looks right" / "go" | Auto-advancing to B2 in the same turn |
+| **B2 step 1** (asked about ticket) | User to provide ticket info | Inventing a ticket ID or auto-creating one without confirmation |
+| **B2 step 4** (working branch created) | User to say "go ahead with the change" / "make the edit" | Auto-advancing to B3 (writing the file) in the same turn |
+| **B3** (file edited locally; `git diff` shown) | User to say "diff looks right" / "approved" | Auto-advancing to B4 (commit/push/PR) in the same turn — even after the diff is shown, no commit happens until the user responds |
+| **B4 step 1** (asked "should I commit, push, and create PR?") | User to say "yes commit and push" or equivalent unambiguous instruction | Running `git commit` / `git push` / PR-create without that explicit instruction in the current turn |
+
+**Phrases that indicate you are about to violate this rule** — if you find yourself about to
+write any of these, STOP and reconsider:
+
+- "I'll proceed through phases B2–B5"
+- "I'll create the branch, apply the edit, commit, and push"
+- "Now I'll run the full Workflow B"
+- "Continuing with the rest of the steps"
+- Any "I'll do X, then Y, then Z" where X, Y, Z cross phase boundaries
+- "I'll execute the runbook"
+- "I'll apply the steps from TICKET-1234"
+- "I'll follow the runbook page"
+- "I'll make the changes the ticket describes"
+- "Now I'll do what the runbook says"
+
+These phrases are bundling. They are forbidden — **including when the user has explicitly said
+"execute this runbook" or "apply this ticket."** A runbook/ticket specifies *what* to change;
+it is NOT a delegation of approval authority. The user must still approve at each turn boundary
+(plan, branch, diff, commit/push).
+
+If your response would naturally include one of these phrases, replace it with the next-gate
+prompt only: "Branch created. Ready to apply the change in Phase B3 — confirm to proceed" (or
+"Diff shown. Reply 'approved' to commit." for B3, etc.).
+
+A single Workflow B execution typically spans **6–9 assistant turns** with user responses
+interleaved.
+
+### Discovery methodology — find the resource in its rendered form, then trace it back (Workflow B Phase B1b)
+
+#### Skip discovery when the user has already done it
+
+The methodology below is for cases where Claude has to **figure out** what to change. If the
+user has already told you exactly what to change — by giving explicit instructions, pointing at
+a runbook, or referencing a ticket with detailed steps — **skip the methodology and follow what
+they said.**
+
+| User input | What to do |
+|---|---|
+| Explicit instructions naming the file AND the content | Skip discovery. Go straight to Phase B1d (show diff). Cite the user's message as the source. |
+| Runbook URL or ticket with detailed steps | **Read the runbook first** via Workflow A. Then evaluate specificity: runbook names file + content → skip discovery; runbook gives intent only → fall back to discovery for the unspecified bits. |
+| Partial specifics (resource named but not the file) | **Partial discovery** — only the bits the user didn't specify. |
+| Pure intent | Run the full Discovery methodology below. |
+
+**Even when skipping discovery, still apply the completeness check (B1c.5).** The user's input
+controls *what* to change; the workflow still controls *how* to change it.
+
+#### "Execute this runbook" is NOT blanket approval
+
+When the user says "execute this runbook" / "apply the steps from TICKET-1234" / "do what the
+ticket says" — this is approval **only for the high-level intent**, not for any specific
+Workflow B phase. Each phase (B1e plan, B2 ticket+branch, B3 file write + diff, B4
+commit/push/PR) still has its own per-turn gate. The runbook's content is the **specification
+of what to change**; it is **not a delegation of approval authority** for executing those
+changes.
+
+#### Discovery methodology (when no explicit instructions)
+
+Before constructing any change, find the target resource's actual current shape. **Do NOT
+consult a hardcoded list of file paths** — file names recur at many nodes in the kustomization
+graph (base, region, microservice, values-files), and which ones matter depends on the tenant's
+layout and platform version. Use the methodology, not a path list.
+
+{%- if cfg.cd_system.provider == "argocd" or cfg.cd_system.provider == "flux" %}
+
+**Render-first.** For "where is X defined for this tenant?" call `mcp__{{ mcp_prefix }}__config_render`
+to render the tenant's deployment shape. Search the rendered YAML by kind+name. The render is
+the ground-truth answer to "what shape does X have for this tenant at this version?"
+
+**Trace the desired-state graph backward.** When you need to know which input file to EDIT,
+walk from the rendered hit back through the kustomization graph (or Helm values chain): each
+`kustomization.yaml`'s `resources`, `bases`, `components`, `helmCharts`, `patchesStrategicMerge`,
+`patches`, `configMapGenerator`, `secretGenerator` references. The file that introduces the
+resource (or overrides the field you want to change) is the edit point.
+{%- else %}
+
+**Trace your CD system's desired-state source.** Without a CD-aware render tool, walk the
+config repo's kustomization (or Helm values) graph from the repo root. The file that introduces
+the target resource — or overrides the field you want to change — is the edit point.
+{%- endif %}
+
+**Path agnosticism — the rule.** Do NOT assume a file like `custom-patches.yaml` lives only at
+one location. It can exist at any kustomization-graph node. Use graph traversal to find ALL
+instances; do not consult any hardcoded path list.
+
+**Cross-tenant patterns are hypotheses.** Cross-tenant search returns suggestive examples but
+NOT evidence for the current tenant. Different tenants run different platform versions and have
+different overrides. Verify against the current tenant's actual state before constructing a
+change.
+
+### Phase B1 — Plan and propose (no changes yet)
+
+#### B1a — Identify target repo + sync with origin
+
+**Repo identification is mandatory, explicit, and the FIRST thing you do.** Before any git
+command, you MUST state in your response:
+
+1. **Tenant name** (e.g. `tenant-a`)
+2. **Environment** (e.g. `dev`)
+3. **Exact target repo path** (e.g. `{{ workspace }}/tenant-a/config-repo`)
+
+If any of these is unclear from the user's request, **HALT and ask**. Do NOT infer the tenant
+or env from the current working directory. Do NOT walk parent directories looking for "the
+relevant repo." Do NOT pick a repo because it's the only git repo nearby.
+
+**Tenant task targets are restricted to:**
+- A tenant config repo: `{{ workspace }}/<tenant>/config-repo`
+{%- if cfg.git_host.profile_repo.enabled %}
+- A tenant profile-repo: `{{ workspace }}/<tenant>/profile-repo`
+{%- endif %}
+- A platform repo (only when the user has explicitly named it).
+
+**Forbidden as tenant task targets:**
+- Any tooling/development repo for `{{ cfg.org.product_prefix }}-mcp` itself.
+- Any git repo found by walking `..` from the current working directory. The current working
+  directory is irrelevant to tenant task target selection.
+
+Once the target repo is identified, sync before reading or writing:
+
+```bash
+git -C <target-repo-path> fetch --all --prune
+```
+
+#### B1b — Read actual current state (use the Discovery methodology)
+
+Apply the Discovery methodology defined above to find the target resource's actual current
+shape and the right edit point. **No hardcoded path lists.** Skill files specialize on the
+task-specific edit-point heuristic, not on which paths to read. Never construct from memory or
+cross-tenant patterns.
+
+#### B1c — Construct the change from actual state + user intent
+
+Build the YAML (or code change) based on what you actually read in B1b and what the user wants.
+For each field in the proposed output, you must be able to trace it to either the user's
+explicit instruction or something you read in B1b. No guessing. No bundled-template values
+unless you read the template, adapted every field, and can trace each value.
+
+#### B1c.5 — Verify completeness; halt if missing info
+
+Before writing any YAML, audit your construction:
+- Resource kind, name, namespace — confirmed from the config repo or platform repo, not guessed?
+- All existing data fields captured, so the change won't clobber them?
+- Tenant-specific naming conventions verified from the discovered config-repo state — NOT
+  assumed from convention?
+
+If any are unknown or guessed, **STOP**. State what's missing, show what you did find, and
+provide paste-ready kubectl/cli commands derived from your config-repo discoveries.
+
+#### B1d — Show diff with sources
+
+Show: (1) current state with citation to the tool call that established it, (2) proposed change
+with each field traced to user instruction or config-repo read, (3) human-readable summary of
+what specifically changes. Include a severity tag: SAFE (no consumer impact), CAUTION (affects
+sync timing or staging only), DANGEROUS (touches prod paths, secrets, or ingress).
+
+#### B1e — Get explicit approval
+
+Ask: "Does this plan look right? Reply 'approved' to continue, or tell me what to change." End
+the turn and wait. If the user wants edits, iterate on B1c–B1d.
+
+### Phase B2 — Ticket and branch
+
+This phase has TWO turn boundaries: one before creating the branch (gather ticket info), one
+after (announce branch created and stop).
+
+1. Ask: "Is there an existing ticket for this work?" → **END TURN, wait.**
+2. After the user provides the ticket info (or asks you to create one):
+   - If existing: use the ticket ID as the branch name.
+   - If new: use {{ ticket_create_tool }} — preview the ticket fields, confirm, create. Use the
+     returned ticket ID as the branch name.
+   - If no ticket: use a descriptive slug like `tooling-<short-slug>`.
+3. Create the working branch:
+   ```bash
+   cd {{ workspace }}/<tenant>/config-repo
+   git fetch --all --prune
+   git checkout -b <branch-name> origin/<env-branch>
+   ```
+4. Report: "Branch `<branch-name>` created on top of `origin/<env-branch>`. Ready to apply the
+   change in Phase B3 — confirm to proceed." → **END TURN, wait.**
+
+### Phase B3 — Apply change locally (Edit/Write tool, never `*_confirm`)
+
+Triggered only after the user confirms in response to the B2 "ready to proceed" prompt.
+
+1. Write the change to the local working tree using the `Edit` (surgical changes) or `Write`
+   tool. Do NOT call `mcp__{{ mcp_prefix }}__patch_*_confirm` or `mcp__{{ mcp_prefix }}__secret_*_confirm` —
+   those bundle write + commit + push + PR, violating this workflow.
+2. Run `git diff` and show the full output.
+3. Ask: "Does this diff look right? Reply 'approved' to commit, or tell me what to change." →
+   **END TURN, wait.**
+
+### Phase B4 — Commit, push, PR (get explicit approval)
+
+Triggered only after the user approves the diff in response to the B3 prompt.
+
+1. After diff approval, ask: "Should I commit, push, and create a PR?" → **END TURN, wait.**
+2. On explicit "yes commit and push" or equivalent unambiguous instruction (NOT "looks good" /
+   "okay" / "thanks"):
+
+```bash
+git add <changed-file>
+git commit -m "<TICKET-ID>: <one-line summary> for <Tenant> <Env>"
+git push -u origin <branch-name>
+{{ pr_create_cmd }}
+```
+
+Return the PR URL.
+
+**Protected branches** ({{ protected }}): NEVER push directly. Always go through a PR/MR.

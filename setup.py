@@ -12,6 +12,7 @@ setup(
             "config/*.yaml",
             "config/templates/init/*",
             "config/templates/init/.*",
+            "config/templates/claude/*",
             "data/*.json",
             "data/*.md",
             "templates/*",

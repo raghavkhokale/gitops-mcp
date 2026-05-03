@@ -39,7 +39,9 @@ from .schema import (
 )
 from .loader import load_config_from
 
-TEMPLATE_DIR = Path(__file__).parent / "templates" / "init"
+_TEMPLATES_ROOT = Path(__file__).parent / "templates"
+TEMPLATE_DIR = _TEMPLATES_ROOT / "init"
+CLAUDE_TEMPLATE_DIR = _TEMPLATES_ROOT / "claude"
 
 # Files that map 1:1 from <name>.j2 in TEMPLATE_DIR → <name> in target.
 # Order is stable for deterministic output reporting.
@@ -48,8 +50,18 @@ _TEMPLATES: list[tuple[str, str]] = [
     (".gitignore.j2", ".gitignore"),
     (".mcp.json.j2", ".mcp.json"),
     ("README.md.j2", "README.md"),
-    ("CLAUDE.md.j2", "CLAUDE.md"),
     ("runbook-example.md.j2", "docs/runbooks/example.md"),
+]
+
+# Claude-context files (CLAUDE.md + 4 imports). Rendered from a separate
+# template dir so Phase 5's templates can evolve without touching the
+# init scaffold list.
+_CLAUDE_TEMPLATES: list[tuple[str, str]] = [
+    ("CLAUDE.md.j2", "CLAUDE.md"),
+    ("claude-workflow-a.md.j2", "claude-workflow-a.md"),
+    ("claude-workflow-b.md.j2", "claude-workflow-b.md"),
+    ("claude-universal-rules.md.j2", "claude-universal-rules.md"),
+    ("claude-reference.md.j2", "claude-reference.md"),
 ]
 
 
@@ -133,14 +145,27 @@ def _render_all(
     *,
     github_user: str | None,
 ) -> list[Path]:
-    env = _jinja_env()
     context: dict[str, Any] = {
         "cfg": cfg,
         "generated_at": datetime.now(timezone.utc).strftime("%Y-%m-%d %H:%M UTC"),
         "github_user": github_user,
     }
     written: list[Path] = []
-    for tmpl_name, dest_rel in _TEMPLATES:
+    written.extend(_render_set(_jinja_env(TEMPLATE_DIR), _TEMPLATES, target, context))
+    written.extend(
+        _render_set(_jinja_env(CLAUDE_TEMPLATE_DIR), _CLAUDE_TEMPLATES, target, context)
+    )
+    return written
+
+
+def _render_set(
+    env: Environment,
+    templates: list[tuple[str, str]],
+    target: Path,
+    context: dict[str, Any],
+) -> list[Path]:
+    out: list[Path] = []
+    for tmpl_name, dest_rel in templates:
         tmpl = env.get_template(tmpl_name)
         rendered = tmpl.render(**context)
         if not rendered.endswith("\n"):
@@ -148,13 +173,13 @@ def _render_all(
         dest = target / dest_rel
         dest.parent.mkdir(parents=True, exist_ok=True)
         dest.write_text(rendered, encoding="utf-8")
-        written.append(dest)
-    return written
+        out.append(dest)
+    return out
 
 
-def _jinja_env() -> Environment:
+def _jinja_env(template_dir: Path = TEMPLATE_DIR) -> Environment:
     return Environment(
-        loader=FileSystemLoader(str(TEMPLATE_DIR)),
+        loader=FileSystemLoader(str(template_dir)),
         undefined=StrictUndefined,
         keep_trailing_newline=True,
         autoescape=False,
