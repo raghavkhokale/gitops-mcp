@@ -7,10 +7,10 @@ from gitops_mcp.utils.common import get_config, delete_prop
 
 class ProductLogging:
     """ Product logging class """
-    def __init__(self, enable: bool, customer_dir: str, environment: str, product: str, ticket: str=None):
+    def __init__(self, enable: bool, tenant_dir: str, environment: str, product: str, ticket: str=None):
         self.enable: bool = enable
         self.product: str = product
-        self.environment: Environment = Environment(customer_dir, environment, new_branch=ticket)
+        self.environment: Environment = Environment(tenant_dir, environment, new_branch=ticket)
 
     def _get_git_message(self)-> str:
         """ Get update reason message. """

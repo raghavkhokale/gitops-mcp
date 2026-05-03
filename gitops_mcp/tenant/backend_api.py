@@ -1,4 +1,4 @@
-""" Backend API for customer query """
+""" Backend API for tenant query """
 from requests import get, exceptions
 from aws_requests_auth.aws_auth import AWSRequestsAuth
 from click import secho, Abort
@@ -6,7 +6,7 @@ from gitops_mcp.utils.aws_session import AwsSession
 from gitops_mcp.ssm.ssm_param import SsmParameter
 
 class BackendAPI:
-    """ Backend API for customer query """
+    """ Backend API for tenant query """
 
     def __init__(self, session: AwsSession):
         self.session = session or AwsSession()
@@ -42,22 +42,22 @@ class BackendAPI:
 
         raise Abort()
 
-    def get_customers(self, dnsname: str=None)-> list[dict]:
-        """ Get all customers optionally filter by dnsname """
+    def get_tenants(self, dnsname: str=None)-> list[dict]:
+        """ Get all tenants optionally filter by dnsname """
 
-        # This method should be implemented to fetch and list all customers once the permissoins are fixed by SRE
-        customers = self._execute(url=f"{self.url}/customers")
+        # This method should be implemented to fetch and list all tenants once the permissoins are fixed by SRE
+        tenants = self._execute(url=f"{self.url}/tenants")
 
-        # If a customer dnsname is provided, return that customer
+        # If a tenant dnsname is provided, return that tenant
         if dnsname:
-            return [c for c in customers.get("customers", []) if c.get("customer_dns_safe_name") == dnsname]
+            return [c for c in tenants.get("tenants", []) if c.get("tenant_dns_safe_name") == dnsname]
 
-        return customers.get("customers", [])
+        return tenants.get("tenants", [])
 
     def get_environments(self, dnsname: str, environments: list[str]=None)-> dict:
-        """ Get a customer's environments """
+        """ Get a tenant's environments """
 
-        response = self._execute(url=f"{self.url}/customers/dnsname/{dnsname}")
+        response = self._execute(url=f"{self.url}/tenants/dnsname/{dnsname}")
 
         # Filter out inactive environment accounts from the response
         response['accounts'] = [acc for acc in response.get('accounts', []) if acc.get("account_state") == "available"]

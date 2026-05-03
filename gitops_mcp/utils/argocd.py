@@ -6,8 +6,8 @@ class ArgoCD:
     """ ArgoCD status """
     def __init__(self, profile_name: str):
         # Login to chub profile
-        self.environment_type: str = 'customer-hub' if 'customer-hub' in profile_name else profile_name.split('-')[0]
-        self.chub_profile: str = profile_name if 'customer-hub' in profile_name else profile_name.replace(self.environment_type, 'customer-hub')
+        self.environment_type: str = 'tenant-hub' if 'tenant-hub' in profile_name else profile_name.split('-')[0]
+        self.chub_profile: str = profile_name if 'tenant-hub' in profile_name else profile_name.replace(self.environment_type, 'tenant-hub')
         self.session: AwsSession = AwsSession(profile_name=self.chub_profile)
 
         # Set properties
@@ -22,7 +22,7 @@ class ArgoCD:
 
     def _get_argocd_status(self, chub_profile: str, environment_type: str)-> list[str, str]:
         """" Get ArgoCD health and sync status """
-        argocd_app = f'{self.session.profile.customer_name}-{self.session.profile.aws_region}-{environment_type}'
+        argocd_app = f'{self.session.profile.tenant_name}-{self.session.profile.aws_region}-{environment_type}'
 
         cmd = f"kubectl get app {argocd_app} -n argocd -o jsonpath='{{range}}{{@.status.sync.status}},{{@.status.health.status}}{{end}}'"
         output = run_management_server_command(chub_profile, self.session.management_server_id, cmd)

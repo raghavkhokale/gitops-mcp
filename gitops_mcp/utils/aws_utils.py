@@ -267,7 +267,7 @@ def boto_paginator(
 
 def get_vpc(session: Session, attribute: str = None) -> dict[str, Any] | Any:
     """
-    Retrieve VPC ID based on the env_type (dev, test, stage, prod, customer-hub)
+    Retrieve VPC ID based on the env_type (dev, test, stage, prod, tenant-hub)
     """
     ec2 = session.client("ec2")
     resp = ec2.describe_vpcs()

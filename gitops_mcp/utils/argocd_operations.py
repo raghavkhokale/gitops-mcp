@@ -12,7 +12,7 @@ def disable_argocd_sync():
     for region in ro.REGIONS:
         app_names = []
 
-        profile = f"{ro.TENANT}-customer-hub-{ro.regions_all[region]['awsRegion']}"
+        profile = f"{ro.TENANT}-tenant-hub-{ro.regions_all[region]['awsRegion']}"
         tele.cluster_login(profile)
 
         base_app_prefix = f"{ro.TENANT}-{region}-{ro.CDE}"

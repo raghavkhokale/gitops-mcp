@@ -15,28 +15,28 @@ from pathlib import Path
 from . import _approval
 
 
-def _csr_path(customer: str) -> Path:
-    return Path.home() / "pingcloud" / "customers" / customer / "cluster-state-repo"
+def _csr_path(tenant: str) -> Path:
+    return Path.home() / "pingcloud" / "tenants" / tenant / "cluster-state-repo"
 
 
-def _profile_path(customer: str) -> Path:
-    return Path.home() / "pingcloud" / "customers" / customer / "profile-repo"
+def _profile_path(tenant: str) -> Path:
+    return Path.home() / "pingcloud" / "tenants" / tenant / "profile-repo"
 
 
-def drift_detect(customer: str, environment: str) -> dict:
-    """Detect configuration drift in a customer's environment.
+def drift_detect(tenant: str, environment: str) -> dict:
+    """Detect configuration drift in a tenant's environment.
 
     Compares the desired state (git) against the actual state (running cluster).
     Checks: artifact files, logging configs, karpenter state, stage values,
     dsconfig sample files, env_vars, and sealed secrets.
     """
-    csr = _csr_path(customer)
-    pr = _profile_path(customer)
+    csr = _csr_path(tenant)
+    pr = _profile_path(tenant)
 
     if not csr.exists():
         return {
             "error": f"CSR not found at {csr}. Run repo_clone first.",
-            "customer": customer,
+            "tenant": tenant,
             "environment": environment,
         }
 
@@ -90,11 +90,11 @@ def drift_detect(customer: str, environment: str) -> dict:
         has_filters = (logging_dir / "02-filters.conf").exists()
         if (has_outputs or has_filters) and kust_file.exists():
             text = kust_file.read_text(encoding="utf-8")
-            if "logstash-pipeline-customer" not in text:
+            if "logstash-pipeline-tenant" not in text:
                 findings.append({
                     "category": "logging",
                     "severity": "warning",
-                    "description": "Custom logging configs exist (99-outputs.conf / 02-filters.conf) but logstash-pipeline-customer is missing from kustomization.yaml",
+                    "description": "Custom logging configs exist (99-outputs.conf / 02-filters.conf) but logstash-pipeline-tenant is missing from kustomization.yaml",
                     "file": str(kust_file),
                 })
 
@@ -117,7 +117,7 @@ def drift_detect(customer: str, environment: str) -> dict:
                     })
 
     # --- Check service-points.conf in PF profile ---
-    if pr.exists() and environment != "customer-hub":
+    if pr.exists() and environment != "tenant-hub":
         sp_conf = pr / "profiles" / "pingfederate" / "instance" / "server" / "default" / "conf" / "service-points.conf"
         if sp_conf.exists():
             findings.append({
@@ -128,7 +128,7 @@ def drift_detect(customer: str, environment: str) -> dict:
             })
 
     return {
-        "customer": customer,
+        "tenant": tenant,
         "environment": environment,
         "csr_path": str(csr),
         "profile_path": str(pr) if pr.exists() else None,
@@ -137,15 +137,15 @@ def drift_detect(customer: str, environment: str) -> dict:
     }
 
 
-def drift_reconcile(customer: str, environment: str, dry_run: bool = True) -> dict:
-    """Reconcile drift in a customer's environment.
+def drift_reconcile(tenant: str, environment: str, dry_run: bool = True) -> dict:
+    """Reconcile drift in a tenant's environment.
 
     Runs drift_detect first, then generates reconciliation commands for each
     finding.  Returns a preview for user approval — does NOT execute directly.
 
     Set dry_run=False when calling drift_reconcile_confirm after approval.
     """
-    detection = drift_detect(customer, environment)
+    detection = drift_detect(tenant, environment)
 
     if "error" in detection:
         return detection
@@ -154,15 +154,15 @@ def drift_reconcile(customer: str, environment: str, dry_run: bool = True) -> di
     if not findings:
         return {
             "status": "clean",
-            "customer": customer,
+            "tenant": tenant,
             "environment": environment,
             "message": "No drift detected — nothing to reconcile.",
         }
 
     # Build reconciliation plan
     actions: list[dict] = []
-    csr = _csr_path(customer)
-    pr = _profile_path(customer)
+    csr = _csr_path(tenant)
+    pr = _profile_path(tenant)
 
     for f in findings:
         cat = f["category"]
@@ -199,7 +199,7 @@ def drift_reconcile(customer: str, environment: str, dry_run: bool = True) -> di
             })
 
     preview = {
-        "customer": customer,
+        "tenant": tenant,
         "environment": environment,
         "finding_count": len(findings),
         "action_count": len(actions),
@@ -208,7 +208,7 @@ def drift_reconcile(customer: str, environment: str, dry_run: bool = True) -> di
     }
 
     # Capture for closure
-    _customer = customer
+    _tenant = tenant
     _environment = environment
     _actions = actions
 
@@ -245,13 +245,13 @@ def drift_reconcile(customer: str, environment: str, dry_run: bool = True) -> di
 
         return {
             "status": "completed",
-            "customer": _customer,
+            "tenant": _tenant,
             "environment": _environment,
             "summary": f"{succeeded} succeeded, {skipped} skipped, {failed} failed",
             "results": results,
             "next_steps": [
-                f"cd ~/pingcloud/customers/{_customer}/cluster-state-repo && git diff",
-                f"cd ~/pingcloud/customers/{_customer}/profile-repo && git diff",
+                f"cd ~/pingcloud/tenants/{_tenant}/cluster-state-repo && git diff",
+                f"cd ~/pingcloud/tenants/{_tenant}/profile-repo && git diff",
                 "Review changes, then commit and push via merge request.",
             ],
         }

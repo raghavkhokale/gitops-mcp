@@ -1,7 +1,7 @@
 """Manage repo locations for analysis.
 
 CSR and profile-repo are read from the engineer's local clones under
-``~/pingcloud/customers/<customer>/`` (the tool only ``git fetch``es to
+``~/pingcloud/tenants/<tenant>/`` (the tool only ``git fetch``es to
 update them — it never modifies the working tree).
 
 All other reference repos (ping-cloud-base, p1as-*, etc.) are cloned
@@ -17,7 +17,7 @@ from dataclasses import dataclass
 from pathlib import Path
 
 log = logging.getLogger(__name__)
-LOCAL_CUSTOMERS_ROOT = Path.home() / "pingcloud" / "customers"
+LOCAL_CUSTOMERS_ROOT = Path.home() / "pingcloud" / "tenants"
 
 # No persistent cache — repos are cloned into a temp directory per run
 # and cleaned up afterwards.
@@ -88,10 +88,10 @@ def _repo_dir_name(ssh_url: str) -> str:
 
 
 
-def customer_local_paths(customer: str) -> tuple[Path, Path]:
-    """Return the engineer's local CSR and PR clone paths for a customer."""
-    csr = LOCAL_CUSTOMERS_ROOT / customer / "cluster-state-repo"
-    pr = LOCAL_CUSTOMERS_ROOT / customer / "profile-repo"
+def tenant_local_paths(tenant: str) -> tuple[Path, Path]:
+    """Return the engineer's local CSR and PR clone paths for a tenant."""
+    csr = LOCAL_CUSTOMERS_ROOT / tenant / "cluster-state-repo"
+    pr = LOCAL_CUSTOMERS_ROOT / tenant / "profile-repo"
     return csr, pr
 
 
@@ -134,7 +134,7 @@ def discover_referenced_repos(
     """Discover git repos referenced by the CSR at the given refs.
 
     Looks at ``*_GIT_URL`` and ``*_REPO_URL`` env vars. Returns deduped
-    :class:`RepoSpec` list (excluding customer CSR/PR).
+    :class:`RepoSpec` list (excluding tenant CSR/PR).
     """
     if not csr_path.exists():
         return []
@@ -260,8 +260,8 @@ def _git_fetch(repo_path: Path, status_callback=None) -> None:
         log.warning("git fetch timed out in %s", repo_path)
 
 
-def ensure_customer_repos(
-    customer: str, work_dir: Path, status_callback=None
+def ensure_tenant_repos(
+    tenant: str, work_dir: Path, status_callback=None
 ) -> tuple[Path, Path | None]:
     """Locate the engineer's local CSR and PR clones and ``git fetch`` them.
 
@@ -270,12 +270,12 @@ def ensure_customer_repos(
 
     Returns (csr_path, pr_path).
     """
-    csr_path, pr_path = customer_local_paths(customer)
+    csr_path, pr_path = tenant_local_paths(tenant)
 
     if not (csr_path / ".git").exists():
         raise RuntimeError(
             f"Local cluster-state-repo not found at {csr_path}. "
-            f"Clone it first under {LOCAL_CUSTOMERS_ROOT / customer}/."
+            f"Clone it first under {LOCAL_CUSTOMERS_ROOT / tenant}/."
         )
 
     _git_fetch(csr_path, status_callback=status_callback)

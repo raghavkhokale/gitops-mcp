@@ -8,7 +8,7 @@ from gitops_mcp.secret.commands import secret
 from gitops_mcp.artifact.commands import artifact
 from gitops_mcp.patch.commands import patch
 from gitops_mcp.misc.commands import misc
-from gitops_mcp.customer.commands import customer
+from gitops_mcp.tenant.commands import tenant
 from gitops_mcp.config.cli import config_cli
 from gitops_mcp.config.init import init_command
 
@@ -24,7 +24,7 @@ cli.add_command(secret)
 cli.add_command(artifact)
 cli.add_command(patch)
 cli.add_command(misc)
-cli.add_command(customer)
+cli.add_command(tenant)
 cli.add_command(config_cli)
 cli.add_command(init_command)
 

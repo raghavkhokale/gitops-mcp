@@ -56,15 +56,15 @@ def get_eks_parameters(environment, profile):
 
     session = AwsSession(profile_name=profile)
 
-    # argo-application.yaml and kustomization.yaml params are defined in customer-hub only
-    if session.profile.environment_type != "customer-hub":
-        click.secho("Wrong environment! You need to login into 'customer-hub' environment.", fg='bright_red')
+    # argo-application.yaml and kustomization.yaml params are defined in tenant-hub only
+    if session.profile.environment_type != "tenant-hub":
+        click.secho("Wrong environment! You need to login into 'tenant-hub' environment.", fg='bright_red')
         raise click.Abort()
 
     ssm_obj = SsmParameter(ssm_client=session.client('ssm'))
     print_env_label(session.profile.profile_name, session.account_id, message="")
     for env in environment:
-        response = ssm_obj.get_ssm_parameters_by_path(path=f'/pcpt/customer-hub/config/fluxcd/{env}')
+        response = ssm_obj.get_ssm_parameters_by_path(path=f'/pcpt/tenant-hub/config/fluxcd/{env}')
         for name, value in response:
             if name.split('/')[-1] in ['argo-application.yaml', 'kustomization.yaml']:
                 ssm_obj.print_param(name, value)

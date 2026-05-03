@@ -1,7 +1,7 @@
-"""Customer tools — info, list, status, gotchas.
+"""Tenant tools — info, list, status, gotchas.
 
-Customer data comes from the P1AS GA Environments Report spreadsheet in Google Drive.
-Access it via Glean MCP. Do NOT use customers.yaml — it is a stale static copy.
+Tenant data comes from the P1AS GA Environments Report spreadsheet in Google Drive.
+Access it via Glean MCP. Do NOT use tenants.yaml — it is a stale static copy.
 """
 
 from __future__ import annotations
@@ -9,86 +9,86 @@ from __future__ import annotations
 import json
 from pathlib import Path
 
-# Google Sheet URL for the authoritative customer list
+# Google Sheet URL for the authoritative tenant list
 CUSTOMER_SPREADSHEET_URL = "https://docs.google.com/spreadsheets/d/1LwJJOGVa-RDC-SeFFN-sMcG1S9iHrtfCwI4emPQJpWg/edit?usp=sharing"
 
 
-def customer_info(customer: str) -> dict:
-    """Get customer details.
+def tenant_info(tenant: str) -> dict:
+    """Get tenant details.
 
-    This tool does not have customer data locally. Use Glean MCP to search
-    the P1AS GA Environments Report spreadsheet for customer information
-    including regions, Beluga version, environment status, and customer type.
+    This tool does not have tenant data locally. Use Glean MCP to search
+    the P1AS GA Environments Report spreadsheet for tenant information
+    including regions, Beluga version, environment status, and tenant type.
     """
     return {
-        "message": f"Customer data for '{customer}' is not available locally. Use Glean MCP to look up this customer.",
+        "message": f"Tenant data for '{tenant}' is not available locally. Use Glean MCP to look up this tenant.",
         "source": "P1AS GA Environments Report (Google Sheet)",
         "url": CUSTOMER_SPREADSHEET_URL,
-        "suggested_glean_query": f"P1AS customer {customer} environment version region",
+        "suggested_glean_query": f"P1AS tenant {tenant} environment version region",
     }
 
 
-def customer_list(region: str | None = None) -> dict:
-    """List P1AS customers.
+def tenant_list(region: str | None = None) -> dict:
+    """List P1AS tenants.
 
-    This tool does not have customer data locally. Use Glean MCP to search
-    the P1AS GA Environments Report spreadsheet for the full customer list.
+    This tool does not have tenant data locally. Use Glean MCP to search
+    the P1AS GA Environments Report spreadsheet for the full tenant list.
     """
-    query = f"P1AS customers in {region}" if region else "P1AS GA Environments Report customer list"
+    query = f"P1AS tenants in {region}" if region else "P1AS GA Environments Report tenant list"
     return {
-        "message": "Customer list is not available locally. Use Glean MCP to read the P1AS GA Environments Report spreadsheet.",
+        "message": "Tenant list is not available locally. Use Glean MCP to read the P1AS GA Environments Report spreadsheet.",
         "source": "P1AS GA Environments Report (Google Sheet)",
         "url": CUSTOMER_SPREADSHEET_URL,
         "suggested_glean_query": query,
     }
 
 
-def customer_envs(customer: str) -> dict:
-    """List all environments for a customer.
+def tenant_envs(tenant: str) -> dict:
+    """List all environments for a tenant.
 
-    Use Glean MCP to look up the customer in the P1AS GA Environments Report.
+    Use Glean MCP to look up the tenant in the P1AS GA Environments Report.
     """
     return {
-        "message": f"Environment data for '{customer}' is not available locally. Use Glean MCP to look up this customer.",
+        "message": f"Environment data for '{tenant}' is not available locally. Use Glean MCP to look up this tenant.",
         "source": "P1AS GA Environments Report (Google Sheet)",
         "url": CUSTOMER_SPREADSHEET_URL,
-        "suggested_glean_query": f"P1AS {customer} environments dev test stage prod",
+        "suggested_glean_query": f"P1AS {tenant} environments dev test stage prod",
     }
 
 
-def customer_gotchas(customer: str, region: str | None = None) -> dict:
-    """Get known upgrade gotchas for a customer from Confluence.
+def tenant_gotchas(tenant: str, region: str | None = None) -> dict:
+    """Get known upgrade gotchas for a tenant from Confluence.
 
-    Returns Confluence URLs where customer-specific gotchas are documented.
+    Returns Confluence URLs where tenant-specific gotchas are documented.
     """
     data_dir = Path(__file__).resolve().parent.parent / "data"
-    gotchas_file = data_dir / "customer_gotchas.json"
+    gotchas_file = data_dir / "tenant_gotchas.json"
 
     if not gotchas_file.exists():
-        return {"error": "customer_gotchas.json not found"}
+        return {"error": "tenant_gotchas.json not found"}
 
     with open(gotchas_file) as f:
         gotchas = json.load(f)
 
-    # Look up by customer-region key (e.g., "axa-eu1")
+    # Look up by tenant-region key (e.g., "axa-eu1")
     if region:
-        key = f"{customer}-{region}"
+        key = f"{tenant}-{region}"
         if key in gotchas:
             return {
-                "customer": customer,
+                "tenant": tenant,
                 "region": region,
                 "confluence_url": gotchas[key],
             }
 
-    # Return all matching entries for this customer
-    matches = {k: v for k, v in gotchas.items() if k.startswith(f"{customer}-")}
+    # Return all matching entries for this tenant
+    matches = {k: v for k, v in gotchas.items() if k.startswith(f"{tenant}-")}
     if matches:
-        return {"customer": customer, "gotchas": matches}
+        return {"tenant": tenant, "gotchas": matches}
 
-    return {"customer": customer, "gotchas": {}, "message": "No gotchas found for this customer"}
+    return {"tenant": tenant, "gotchas": {}, "message": "No gotchas found for this tenant"}
 
 
-def customer_status(customer: str, environment: str) -> dict:
+def tenant_status(tenant: str, environment: str) -> dict:
     """Get aggregated environment status: pods, ArgoCD, OpenSearch.
 
     Requires an active cluster connection (use cluster_connect first).
@@ -127,13 +127,13 @@ def customer_status(customer: str, environment: str) -> dict:
             status["logstash"] = {"error": str(e)}
 
         return {
-            "customer": customer,
+            "tenant": tenant,
             "environment": environment,
             **status,
         }
     except Exception as e:
         return {
-            "customer": customer,
+            "tenant": tenant,
             "environment": environment,
             "status": "not_connected",
             "error": str(e),

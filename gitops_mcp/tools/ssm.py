@@ -7,7 +7,7 @@ def ssm_get_parameter(name: str, profile: str | None = None) -> dict:
     """Get an AWS SSM parameter by name.
 
     Args:
-        name: Full SSM parameter name (e.g. /pcpt/customer-hub/config/...)
+        name: Full SSM parameter name (e.g. /pcpt/tenant-hub/config/...)
         profile: AWS config profile name (optional)
     """
     try:
@@ -26,7 +26,7 @@ def ssm_get_by_path(path: str, profile: str | None = None) -> dict:
     """Get all AWS SSM parameters under a path.
 
     Args:
-        path: SSM parameter path prefix (e.g. /pcpt/customer-hub/config/fluxcd/)
+        path: SSM parameter path prefix (e.g. /pcpt/tenant-hub/config/fluxcd/)
         profile: AWS config profile name (optional)
     """
     try:
@@ -43,14 +43,14 @@ def ssm_get_by_path(path: str, profile: str | None = None) -> dict:
 
 
 def ssm_eks_parameters(environment: list[str] | None = None, profile: str | None = None) -> dict:
-    """Get EKS/FluxCD SSM parameters from customer-hub.
+    """Get EKS/FluxCD SSM parameters from tenant-hub.
 
     Retrieves argo-application.yaml and kustomization.yaml params from
-    the /pcpt/customer-hub/config/fluxcd/ path.
+    the /pcpt/tenant-hub/config/fluxcd/ path.
 
     Args:
         environment: List of environments to query (default: all)
-        profile: AWS config profile name (must be a customer-hub profile)
+        profile: AWS config profile name (must be a tenant-hub profile)
     """
     try:
         from ..utils.aws_session import AwsSession
@@ -58,8 +58,8 @@ def ssm_eks_parameters(environment: list[str] | None = None, profile: str | None
 
         session = AwsSession(profile_name=profile)
 
-        if session.profile.environment_type != "customer-hub":
-            return {"error": "Wrong environment. You need to use a 'customer-hub' AWS profile."}
+        if session.profile.environment_type != "tenant-hub":
+            return {"error": "Wrong environment. You need to use a 'tenant-hub' AWS profile."}
 
         param = SsmParameter(ssm_client=session.client("ssm"))
 
@@ -67,7 +67,7 @@ def ssm_eks_parameters(environment: list[str] | None = None, profile: str | None
         results = {}
         for env in envs:
             env_params = []
-            for name, value in param.get_ssm_parameters_by_path(f"/pcpt/customer-hub/config/fluxcd/{env}"):
+            for name, value in param.get_ssm_parameters_by_path(f"/pcpt/tenant-hub/config/fluxcd/{env}"):
                 param_name = name.split("/")[-1]
                 if param_name in ("argo-application.yaml", "kustomization.yaml"):
                     env_params.append({"name": name, "param_name": param_name, "value": value})

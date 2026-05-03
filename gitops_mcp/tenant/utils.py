@@ -10,7 +10,7 @@ from gitops_mcp.utils.kube_session import KubeSession
 from gitops_mcp.utils.profile import AwsProfile
 from gitops_mcp.ssm.ssm_param import SsmParameter
 from gitops_mcp.utils.environment import Environment
-from gitops_mcp.customer.version import Version
+from gitops_mcp.tenant.version import Version
 from gitops_mcp.secret.custom_secret import CustomSecret
 
 def enable_pingone_to_p1as_sso(environment: Environment)-> None:
@@ -22,9 +22,9 @@ def enable_pingone_to_p1as_sso(environment: Environment)-> None:
     for key, _ in secrets.items():
         secrets[key] = prompt(f"Enter value for {style(key, fg='green')}", type=str, show_default=False).strip()
 
-    # Update 'customer-p1-app' secret in sealed-secrets.yaml the customer-hub environment
-    customer_secret = CustomSecret(environment, secrets, sealed_filename='sealed-secrets.yaml', secret_name='customer-p1-app', namespace='argocd', scope='strict')
-    customer_secret.add_sealed_secret()
+    # Update 'tenant-p1-app' secret in sealed-secrets.yaml the tenant-hub environment
+    tenant_secret = CustomSecret(environment, secrets, sealed_filename='sealed-secrets.yaml', secret_name='tenant-p1-app', namespace='argocd', scope='strict')
+    tenant_secret.add_sealed_secret()
 
     # Set CUSTOMER_PINGONE_ENABLED=true in k8s-configs/base/env_vars
     update_prop(filepath=environment.base_env_vars_filepath, prop='CUSTOMER_PINGONE_ENABLED', value='true')
@@ -102,20 +102,20 @@ def print_health_checks(profile_name: str, environment: str=None, product: str=N
     echo(tabulate(matched_checks, headers="keys", tablefmt="fancy_grid"))
 
 
-def print_env_status(customer_dir: str=None, environment: str=None, profile_name: str=None)-> None:
-    """ Show customer environment status """
+def print_env_status(tenant_dir: str=None, environment: str=None, profile_name: str=None)-> None:
+    """ Show tenant environment status """
 
-    if customer_dir and environment:
-        env = Environment(customer_dir=customer_dir, environment_type=environment)
+    if tenant_dir and environment:
+        env = Environment(tenant_dir=tenant_dir, environment_type=environment)
     else:
         env = Environment(aws_profile=AwsProfile(profile_name))
 
-    msg = f"{env.customer_name} [{env.environment_type}] / {env.aws_profile.p1as_region.upper()} "
+    msg = f"{env.tenant_name} [{env.environment_type}] / {env.aws_profile.p1as_region.upper()} "
     echo(f"Printing the environment status for {style(msg, fg='cyan')}\n")
 
     ssm = SsmParameter(env.session.client('ssm'))
-    ssm_metadata = loads(ssm.get_parameter_by_name(name='/pcpt/customer/customer-metadata'))['customer-metadata']
-    http_metadata = Version(env.customer_name, env.primary_region_p1as, [env.environment_type]).metadata
+    ssm_metadata = loads(ssm.get_parameter_by_name(name='/pcpt/tenant/tenant-metadata'))['tenant-metadata']
+    http_metadata = Version(env.tenant_name, env.primary_region_p1as, [env.environment_type]).metadata
     efs_metadata = env.session.client('efs').describe_file_systems(FileSystemId=ssm.get_parameter_by_name(name='/pcpt/service/storage/efs/uri'))['FileSystems'][0]
 
     def _format_efs(response: dict)-> str:
@@ -128,11 +128,11 @@ def print_env_status(customer_dir: str=None, environment: str=None, profile_name
 
         return f'{mode} ({size})'
 
-    echo(f"Customer Name:         {style(env.customer_name + ' / ' + env.aws_profile.p1as_region.upper(), fg='green', bold=True)}")
+    echo(f"Tenant Name:         {style(env.tenant_name + ' / ' + env.aws_profile.p1as_region.upper(), fg='green', bold=True)}")
     echo(f"Environment:           {style(env.environment_type, fg='green', bold=True)}")
     echo(f"Created at:            {style(env.eks.created_at, fg='green')}")
     echo(f"AWS account id:        {style(env.aws_account_ids[env.aws_profile.aws_region], fg='green')}")
-    echo(f"Customer id:           {style(ssm.get_parameter_by_name(name='/pcpt/customer/customer-id'), fg='green')}")
+    echo(f"Tenant id:           {style(ssm.get_parameter_by_name(name='/pcpt/tenant/tenant-id'), fg='green')}")
     echo(f"Size:                  {style((env.size or ssm_metadata['size']), fg='green')}")
     echo(f"Platform version:      {style(env.platform_version, fg='green')}")
     echo(f"EKS version:           {style(env.eks, fg='green')}")
@@ -162,22 +162,22 @@ def print_env_status(customer_dir: str=None, environment: str=None, profile_name
         echo(f"{style('- others: ', fg='yellow')}" + f"{', '.join(http_metadata[env.environment_type]['urls']['other_urls'])}")
 
 
-def print_aws_config(customer_dir: str, environments: list[str]):
-    """ Show AWS config for a customer """
+def print_aws_config(tenant_dir: str, environments: list[str]):
+    """ Show AWS config for a tenant """
 
-    valid_environments = Environment.get_valid_environments(customer_dir, environments)
-    echo(f"Generating the config profiles for {style(customer_dir, fg='green')} [{style(', '.join(valid_environments), fg='green')}] environment(s)...\n")
+    valid_environments = Environment.get_valid_environments(tenant_dir, environments)
+    echo(f"Generating the config profiles for {style(tenant_dir, fg='green')} [{style(', '.join(valid_environments), fg='green')}] environment(s)...\n")
     profiles: dict[str, list] = {"AWS Config Profiles": [], "AWS Plugin Profiles": []}
 
     for e in valid_environments:
-        env = Environment(customer_dir=customer_dir, environment_type=e, new_branch=e)
+        env = Environment(tenant_dir=tenant_dir, environment_type=e, new_branch=e)
 
         for aws_region in env.aws_regions:
             aws_account_id = env.aws_account_ids[aws_region]
             region = get_config('RegionTypes', value=aws_region)
 
-            aws_profile = get_template(template='aws-profile.j2', customer_name=env.customer_name, environment=env.environment_type, aws_account_id=aws_account_id, stage=env.stage, p1as_region=region, aws_region=aws_region)
-            plugin_profile = get_template(template='aws-plugin.j2', customer_name=env.customer_name, environment=env.environment_type, aws_account_id=aws_account_id, stage=env.stage, p1as_region=region)
+            aws_profile = get_template(template='aws-profile.j2', tenant_name=env.tenant_name, environment=env.environment_type, aws_account_id=aws_account_id, stage=env.stage, p1as_region=region, aws_region=aws_region)
+            plugin_profile = get_template(template='aws-plugin.j2', tenant_name=env.tenant_name, environment=env.environment_type, aws_account_id=aws_account_id, stage=env.stage, p1as_region=region)
 
             profiles['AWS Config Profiles'].append(aws_profile)
             profiles['AWS Plugin Profiles'].append(plugin_profile)
@@ -235,7 +235,7 @@ def select_aws_or_kube(aws_profiles: set[str], kube_clusters: set[str]) -> str:
 
 
 def is_sudoers_file() -> bool:
-    """ Check if sudoers file exists for the given customer and environment """
+    """ Check if sudoers file exists for the given tenant and environment """
 
     username = getuser()
     sudoers_file = Path(f"/etc/sudoers.d/{username}")

@@ -87,7 +87,7 @@ class Endpoint:
             secho(f"\nError: The file '{filepath.name}' already exists in the CSR repo!", fg='red')
             raise Abort()
 
-        # Write the filename and add into base/customer-resources/kustomization.yaml
+        # Write the filename and add into base/tenant-resources/kustomization.yaml
         filepath.write_text(data=get_template(filepath.name), encoding='utf-8')
         update_custom_kust(self.environment.custom_resources_kust, filepath.name)
         echo(f"\n✅ The files are updated in the CSR repo: {style(f'{self.environment.custom_resources_dir}/{{{self.environment.custom_resources_kust.name}, {filepath.name}}}', fg='green')}")

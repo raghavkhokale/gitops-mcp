@@ -22,8 +22,8 @@ class AwsProfile:
         self.aws_account_id = self.role_arn.split(':')[4] if self.role_arn else ""
         self.p1as_region = self.source_profile.split('-', 1)[0] if self.source_profile else ""
         self.stage = self.source_profile.split('-', 1)[1] if "-" in self.source_profile else ""
-        self.environment_type = "customer-hub" if "customer-hub" in self.profile_name else self.profile_name.split("-")[0]
-        self.customer_name = self.profile_name.split("@")[0][len(self.environment_type)+1:]
+        self.environment_type = "tenant-hub" if "tenant-hub" in self.profile_name else self.profile_name.split("-")[0]
+        self.tenant_name = self.profile_name.split("@")[0][len(self.environment_type)+1:]
 
     def __str__(self) -> str:
         """ String representation of the AWS profile """
@@ -35,11 +35,11 @@ class AwsProfile:
         if profile_name and profile_name in all_profiles:
             return profile_name
 
-        return iterfzf(all_profiles, prompt="Select the customer AWS profile: ")
+        return iterfzf(all_profiles, prompt="Select the tenant AWS profile: ")
 
     @staticmethod
     def get_profiles(dns_name: str = None, p1as_regions: list[str] = None, environments: list[str] = None) -> set[str]:
-        """ Get AWS profiles, optionally filtered by customer DNS name, P1AS regions, and environments."""
+        """ Get AWS profiles, optionally filtered by tenant DNS name, P1AS regions, and environments."""
 
         all_profiles = AwsConfigParser().list_profiles()
 
@@ -52,20 +52,20 @@ class AwsProfile:
         return set(sorted((p for p in all_profiles if match(p))))
 
     @staticmethod
-    def get_p1as_regions(customer_name: str) -> set[str]:
-        """ Get P1AS regions for a customer """
-        return {p.split('@')[1] for p in AwsProfile.get_profiles(customer_name)}
+    def get_p1as_regions(tenant_name: str) -> set[str]:
+        """ Get P1AS regions for a tenant """
+        return {p.split('@')[1] for p in AwsProfile.get_profiles(tenant_name)}
 
     @staticmethod
-    def get_environments(customer_name: str, p1as_region: str) -> set[str]:
-        """ Get environments for a customer in a specific P1AS region """
-        profiles = AwsProfile.get_profiles(customer_name)
-        envs = {p.split('-')[0] for p in profiles if p.split('@')[1] == p1as_region and p.split('-')[0] != 'customer-hub'}
-        return {'customer-hub' if e == 'customer' else e for e in envs}
+    def get_environments(tenant_name: str, p1as_region: str) -> set[str]:
+        """ Get environments for a tenant in a specific P1AS region """
+        profiles = AwsProfile.get_profiles(tenant_name)
+        envs = {p.split('-')[0] for p in profiles if p.split('@')[1] == p1as_region and p.split('-')[0] != 'tenant-hub'}
+        return {'tenant-hub' if e == 'tenant' else e for e in envs}
 
     @staticmethod
     def get_dns_name(profile_name: str) -> str:
-        """ Extract the customer dns name from the profile name """
+        """ Extract the tenant dns name from the profile name """
         part = profile_name.split('@')[0]
         envs = [env for env in get_environment_types() if env in part]
         return part.replace(f"{envs[0]}-", "") if envs else part

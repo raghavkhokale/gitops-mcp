@@ -23,7 +23,7 @@ load_dotenv()
 from rich.console import Console
 
 
-from .customer_resolution.branch_manager import (
+from .tenant_resolution.branch_manager import (
     resolve_mr_ref,
 )
 from ..llm.copilot_prompt import build_copilot_prompt
@@ -41,7 +41,7 @@ from ..manifest.synthetic_target import (
     cleanup_synthetic_target_ref,
     create_synthetic_target_ref,
 )
-from ..utils.workspace import cleanup_repos, ensure_customer_repos, ensure_referenced_repos
+from ..utils.workspace import cleanup_repos, ensure_tenant_repos, ensure_referenced_repos
 
 log = logging.getLogger(__name__)
 console = Console()
@@ -53,12 +53,12 @@ ENV_BRANCH_MAP = {
     "test": "test",
     "stage": "stage",
     "prod": "master",
-    "customer-hub": "customer-hub",
+    "tenant-hub": "tenant-hub",
 }
 
 
 @click.command()
-@click.option("--customer", "-c", required=True, help="Customer name")
+@click.option("--tenant", "-c", required=True, help="Tenant name")
 @click.option("--environment", "-e", required=True,
               type=click.Choice(list(ENV_BRANCH_MAP.keys()), case_sensitive=False),
               help="Environment")
@@ -79,15 +79,15 @@ ENV_BRANCH_MAP = {
                    "Other options include claude-sonnet-4.6, gpt-5.2, gpt-5.4, "
                    "gemini-2.5-pro. Availability depends on your Copilot plan. "
                    "Run `copilot` and type /model to see your org's list.")
-@click.option("--customer-page", default=None,
-              help="Confluence page URL or local file path with customer-specific gotchas. "
-                   "If omitted, the tool looks up the customer's page in the bundled "
-                   "gotchas JSON via <customer>-<primary-region>.")
+@click.option("--tenant-page", default=None,
+              help="Confluence page URL or local file path with tenant-specific gotchas. "
+                   "If omitted, the tool looks up the tenant's page in the bundled "
+                   "gotchas JSON via <tenant>-<primary-region>.")
 @click.option("--findings", is_flag=True,
               help="Enable pre-computed deterministic findings "
                    "(stale patches, missing vars, diffs). Off by default.")
 @click.option("--with-instructions", is_flag=True,
-              help="Generate a customer-specific upgrade runbook (instructions.md) "
+              help="Generate a tenant-specific upgrade runbook (instructions.md) "
                    "tailored for running 03-upgrade.py. No report is produced in this mode.")
 @click.option("--target-version", "-t", default=None,
               help="Target upgrade version (e.g. v2.1.1). Only used with "
@@ -101,7 +101,7 @@ ENV_BRANCH_MAP = {
               help=f"Output directory (default: {DEFAULT_OUTPUT_DIR}).")
 @click.option("--verbose", "-v", is_flag=True, help="Enable debug logging.")
 def main(
-    customer: str,
+    tenant: str,
     environment: str,
     csr_mr: int | None,
     pr_mr: int | None,
@@ -110,7 +110,7 @@ def main(
     pr_base_ref: str | None,
     pr_head_ref: str | None,
     model: str | None,
-    customer_page: str | None,
+    tenant_page: str | None,
     findings: bool,
     with_instructions: bool,
     target_version: str | None,
@@ -132,12 +132,12 @@ def main(
 
     out_dir = Path(output_dir) if output_dir else DEFAULT_OUTPUT_DIR
     timestamp = datetime.now(timezone.utc).strftime("%Y%m%d-%H%M%S")
-    run_dir = out_dir / f"{customer}-{environment}-{timestamp}"
+    run_dir = out_dir / f"{tenant}-{environment}-{timestamp}"
     run_dir.mkdir(parents=True, exist_ok=True)
 
     console.print()
     console.rule(f"[bold cyan]P1AS Upgrade Assistant[/bold cyan]")
-    console.print(f"  Customer: [bold]{customer}[/bold]  |  Environment: [bold]{environment}[/bold]")
+    console.print(f"  Tenant: [bold]{tenant}[/bold]  |  Environment: [bold]{environment}[/bold]")
     console.print(f"  Mode:     [bold]auto[/bold]")
     if not no_llm:
         console.print(f"  Model:    [bold]{model}[/bold]")
@@ -145,7 +145,7 @@ def main(
     console.print()
 
     _run_analyze(
-        customer=customer,
+        tenant=tenant,
         environment=environment,
         csr_mr=csr_mr,
         pr_mr=pr_mr,
@@ -154,7 +154,7 @@ def main(
         pr_base_ref=pr_base_ref,
         pr_head_ref=pr_head_ref,
         model=model,
-        customer_page=customer_page,
+        tenant_page=tenant_page,
         findings=findings,
         with_instructions=with_instructions,
         target_version=target_version,
@@ -166,13 +166,13 @@ def main(
 
 def _run_instructions(
     *,
-    customer: str,
+    tenant: str,
     environment: str,
     env_branch: str,
     csr_path: Path,
     pr_path: Path | None,
     target_version: str | None,
-    customer_page: str | None,
+    tenant_page: str | None,
     csr_mr: int | None,
     pr_mr: int | None,
     model: str | None,
@@ -285,7 +285,7 @@ def _run_instructions(
     console.print()
 
     (run_dir / "refs.json").write_text(json.dumps({
-        "customer": customer,
+        "tenant": tenant,
         "environment": environment,
         "mode": "instructions",
         "current_version": current_version,
@@ -334,29 +334,29 @@ def _run_instructions(
             f"runbook will be weaker[/yellow]"
         )
 
-    customer_page_path: Path | None = None
-    customer_page_url: str | None = None
-    resolved_customer_page = customer_page or _lookup_customer_gotcha_url(
+    tenant_page_path: Path | None = None
+    tenant_page_url: str | None = None
+    resolved_tenant_page = tenant_page or _lookup_tenant_gotcha_url(
         csr_path=csr_path, ref=base_ref,
     )
-    if resolved_customer_page:
-        if resolved_customer_page.startswith("http"):
-            customer_page_url = resolved_customer_page
-            source_note = "" if customer_page else " (auto-detected)"
+    if resolved_tenant_page:
+        if resolved_tenant_page.startswith("http"):
+            tenant_page_url = resolved_tenant_page
+            source_note = "" if tenant_page else " (auto-detected)"
             console.print(
-                f"  [dim]Customer gotchas URL{source_note}: {customer_page_url}[/dim]"
+                f"  [dim]Tenant gotchas URL{source_note}: {tenant_page_url}[/dim]"
             )
         else:
             try:
-                content = Path(resolved_customer_page).read_text()
-                customer_page_path = run_dir / "customer-page.md"
-                customer_page_path.write_text(content)
+                content = Path(resolved_tenant_page).read_text()
+                tenant_page_path = run_dir / "tenant-page.md"
+                tenant_page_path.write_text(content)
                 console.print(
-                    f"  [dim]Customer page (local): {customer_page_path} "
+                    f"  [dim]Tenant page (local): {tenant_page_path} "
                     f"({len(content):,} chars)[/dim]"
                 )
             except Exception as e:
-                console.print(f"  [yellow]Customer page load failed: {e}[/yellow]")
+                console.print(f"  [yellow]Tenant page load failed: {e}[/yellow]")
     console.print()
 
     # Render base + synthetic-head manifests so the runbook can cite
@@ -402,7 +402,7 @@ def _run_instructions(
 
     # Build runbook prompt
     prompt = build_instructions_prompt(
-        customer=customer,
+        tenant=tenant,
         environment=environment,
         current_version=current_version,
         target_version=resolved_target,
@@ -416,8 +416,8 @@ def _run_instructions(
         manifests_dir=manifests_dir,
         upgrade_guide_path=upgrade_guide_path,
         upgrade_script_dir=upgrade_script_dir,
-        customer_page_path=customer_page_path,
-        customer_page_url=customer_page_url,
+        tenant_page_path=tenant_page_path,
+        tenant_page_url=tenant_page_url,
         report_path=None,
         build_errors_path=build_errors_path,
         csr_mr=csr_mr,
@@ -471,7 +471,7 @@ def _run_instructions(
         console.print(f"  Raw output:    [dim]{result.output_log_path}[/dim]")
 
     (run_dir / "instructions-stats.json").write_text(json.dumps({
-        "customer": customer,
+        "tenant": tenant,
         "environment": environment,
         "current_version": current_version,
         "target_version": resolved_target,
@@ -493,7 +493,7 @@ def _run_instructions(
 
 def _run_analyze(
     *,
-    customer: str,
+    tenant: str,
     environment: str,
     csr_mr: int | None,
     pr_mr: int | None,
@@ -502,7 +502,7 @@ def _run_analyze(
     pr_base_ref: str | None,
     pr_head_ref: str | None,
     model: str | None,
-    customer_page: str | None,
+    tenant_page: str | None,
     findings: bool,
     with_instructions: bool,
     target_version: str | None,
@@ -519,22 +519,22 @@ def _run_analyze(
     work_dir = Path(tempfile.mkdtemp(prefix="p1as-assistant-"))
     console.print(f"  [dim]Work dir: {work_dir}[/dim]")
 
-    console.print("[bold]Cloning customer repos...[/bold]")
-    csr_path, pr_path = ensure_customer_repos(
-        customer=customer,
+    console.print("[bold]Cloning tenant repos...[/bold]")
+    csr_path, pr_path = ensure_tenant_repos(
+        tenant=tenant,
         work_dir=work_dir,
         status_callback=lambda msg: console.print(f"  [dim]{msg}[/dim]"),
     )
 
     if with_instructions:
         _run_instructions(
-            customer=customer,
+            tenant=tenant,
             environment=environment,
             env_branch=env_branch,
             csr_path=csr_path,
             pr_path=pr_path,
             target_version=target_version,
-            customer_page=customer_page,
+            tenant_page=tenant_page,
             csr_mr=csr_mr,
             pr_mr=pr_mr,
             model=model,
@@ -594,7 +594,7 @@ def _run_analyze(
 
     # Write refs.json for auditability
     refs_info = {
-        "customer": customer,
+        "tenant": tenant,
         "environment": environment,
         "current_version": current_version,
         "target_version": resolved_target,
@@ -662,40 +662,40 @@ def _run_analyze(
     # Upgrade script source is only loaded in runbook mode
     # (see _run_instructions).
 
-    # Customer page — pass URL to Copilot (fetched via Glean during analysis)
-    # or read a local file if --customer-page points to one.
-    customer_page_path: Path | None = None
-    customer_page_url: str | None = None
-    resolved_customer_page = customer_page or _lookup_customer_gotcha_url(
+    # Tenant page — pass URL to Copilot (fetched via Glean during analysis)
+    # or read a local file if --tenant-page points to one.
+    tenant_page_path: Path | None = None
+    tenant_page_url: str | None = None
+    resolved_tenant_page = tenant_page or _lookup_tenant_gotcha_url(
         csr_path=csr_path,
         ref=csr_base_resolved,
     )
-    if resolved_customer_page:
-        if resolved_customer_page.startswith("http"):
-            customer_page_url = resolved_customer_page
-            source_note = "" if customer_page else " (auto-detected)"
+    if resolved_tenant_page:
+        if resolved_tenant_page.startswith("http"):
+            tenant_page_url = resolved_tenant_page
+            source_note = "" if tenant_page else " (auto-detected)"
             console.print(
-                f"  [dim]Customer gotchas URL{source_note}: {customer_page_url}[/dim]"
+                f"  [dim]Tenant gotchas URL{source_note}: {tenant_page_url}[/dim]"
             )
             console.print(
                 f"  [dim](Copilot will read via Glean during analysis)[/dim]"
             )
         else:
             try:
-                content = Path(resolved_customer_page).read_text()
-                customer_page_path = run_dir / "customer-page.md"
-                customer_page_path.write_text(content)
+                content = Path(resolved_tenant_page).read_text()
+                tenant_page_path = run_dir / "tenant-page.md"
+                tenant_page_path.write_text(content)
                 console.print(
-                    f"  [dim]Customer page (local): {customer_page_path} "
+                    f"  [dim]Tenant page (local): {tenant_page_path} "
                     f"({len(content):,} chars)[/dim]"
                 )
             except Exception as e:
-                console.print(f"  [yellow]Customer page load failed: {e}[/yellow]")
+                console.print(f"  [yellow]Tenant page load failed: {e}[/yellow]")
     console.print()
 
     # Generate prompt
     prompt = build_copilot_prompt(
-        customer=customer,
+        tenant=tenant,
         environment=environment,
         current_version=current_version,
         target_version=resolved_target,
@@ -708,8 +708,8 @@ def _run_analyze(
         run_dir=run_dir,
         manifests_dir=manifests_dir,
         upgrade_guide_path=upgrade_guide_path,
-        customer_page_path=customer_page_path,
-        customer_page_url=customer_page_url,
+        tenant_page_path=tenant_page_path,
+        tenant_page_url=tenant_page_url,
         build_errors_path=build_errors_path,
         findings_enabled=findings,
         csr_mr=csr_mr,
@@ -760,7 +760,7 @@ def _run_analyze(
 
     # Save stats
     (run_dir / "stats.json").write_text(json.dumps({
-        "customer": customer,
+        "tenant": tenant,
         "environment": environment,
         "current_version": current_version,
         "target_version": resolved_target,
@@ -1093,8 +1093,8 @@ def _read_env_var(repo_path: Path, ref: str, name: str) -> str | None:
     return None
 
 
-def _lookup_customer_gotcha_url(*, csr_path: Path, ref: str) -> str | None:
-    """Look up the customer's Confluence gotcha page URL from the bundled JSON.
+def _lookup_tenant_gotcha_url(*, csr_path: Path, ref: str) -> str | None:
+    """Look up the tenant's Confluence gotcha page URL from the bundled JSON.
 
     Both the short name and the primary region are derived from
     ``PRIMARY_TENANT_DOMAIN`` in the CSR's k8s-configs/base/env_vars
@@ -1118,11 +1118,11 @@ def _lookup_customer_gotcha_url(*, csr_path: Path, ref: str) -> str | None:
     try:
         data = json.loads(
             files("p1as_ai_upgrade_assistant.data")
-            .joinpath("customer_gotchas.json")
+            .joinpath("tenant_gotchas.json")
             .read_text()
         )
     except (FileNotFoundError, json.JSONDecodeError) as e:
-        log.warning("Could not load customer_gotchas.json: %s", e)
+        log.warning("Could not load tenant_gotchas.json: %s", e)
         return None
     return data.get(key)
 
@@ -1138,7 +1138,7 @@ def _write_findings(findings_dir: Path, r: PipelineResult) -> None:
     if r.missing_vars_report:
         (findings_dir / "missing-vars.md").write_text(r.missing_vars_report)
     if r.custom_patches:
-        (findings_dir / "customer-patches.md").write_text(r.custom_patches)
+        (findings_dir / "tenant-patches.md").write_text(r.custom_patches)
     if r.profile_diff:
         (findings_dir / "profile-diff.md").write_text(r.profile_diff)
 

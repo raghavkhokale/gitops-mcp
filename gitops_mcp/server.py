@@ -73,7 +73,7 @@ def _build_instructions(refs: dict) -> str:
     The instructions tell the LLM what each data source contains so it can
     pick the right source for any question — not just anticipated ones.
     """
-    lines = ["P1AS Platform — tools for managing PingOne Advanced Services (P1AS) customer environments.", ""]
+    lines = ["P1AS Platform — tools for managing PingOne Advanced Services (P1AS) tenant environments.", ""]
 
     # Rules
     rules = refs.get("rules", [])
@@ -163,17 +163,17 @@ def p1as_query(question: str) -> str:
 
 
 # Cluster-related top-level keys to scrub from references.json when cluster
-# category is disabled. Keeps GitLab/Jira/customer/platform info available.
+# category is disabled. Keeps GitLab/Jira/tenant/platform info available.
 _CLUSTER_REFERENCE_KEYS = {"teleport", "aws", "kubernetes"}
 
 
 @mcp.tool()
 def p1as_references(topic: str | None = None) -> str:
     """Get the P1AS reference guide — where to find information about P1AS systems.
-    Covers: GitLab repo URL patterns, customer data sources, Jira/Confluence access,
+    Covers: GitLab repo URL patterns, tenant data sources, Jira/Confluence access,
     platform versions, and more.
     Call this when you need to look up how to access any P1AS system or resource.
-    Optionally filter by topic (e.g. 'gitlab', 'jira', 'customer')."""
+    Optionally filter by topic (e.g. 'gitlab', 'jira', 'tenant')."""
     from pathlib import Path
 
     ref_file = Path(__file__).resolve().parent / "data" / "references.json"
@@ -209,52 +209,52 @@ def auth_login(providers: list[str] | None = None) -> str:
 
 
 # ---------------------------------------------------------------------------
-# Customer tools
+# Tenant tools
 # ---------------------------------------------------------------------------
 
 
 @mcp.tool()
 @log_tool_call
-def customer_info(customer: str) -> str:
-    """Get customer details: regions, versions, env_vars, feature flags."""
-    from .tools.customer import customer_info as _customer_info
+def tenant_info(tenant: str) -> str:
+    """Get tenant details: regions, versions, env_vars, feature flags."""
+    from .tools.tenant import tenant_info as _tenant_info
 
-    return json.dumps(_customer_info(customer))
-
-
-@mcp.tool()
-@log_tool_call
-def customer_list(region: str | None = None) -> str:
-    """List all P1AS customers, optionally filtered by region."""
-    from .tools.customer import customer_list as _customer_list
-
-    return json.dumps(_customer_list(region))
+    return json.dumps(_tenant_info(tenant))
 
 
 @mcp.tool()
 @log_tool_call
-def customer_envs(customer: str) -> str:
-    """List all environments for a customer."""
-    from .tools.customer import customer_envs as _customer_envs
+def tenant_list(region: str | None = None) -> str:
+    """List all P1AS tenants, optionally filtered by region."""
+    from .tools.tenant import tenant_list as _tenant_list
 
-    return json.dumps(_customer_envs(customer))
+    return json.dumps(_tenant_list(region))
 
 
 @mcp.tool()
 @log_tool_call
-def customer_gotchas(customer: str, region: str | None = None) -> str:
-    """Get known upgrade gotchas for a customer from Confluence."""
-    from .tools.customer import customer_gotchas as _customer_gotchas
+def tenant_envs(tenant: str) -> str:
+    """List all environments for a tenant."""
+    from .tools.tenant import tenant_envs as _tenant_envs
 
-    return json.dumps(_customer_gotchas(customer, region))
+    return json.dumps(_tenant_envs(tenant))
+
+
+@mcp.tool()
+@log_tool_call
+def tenant_gotchas(tenant: str, region: str | None = None) -> str:
+    """Get known upgrade gotchas for a tenant from Confluence."""
+    from .tools.tenant import tenant_gotchas as _tenant_gotchas
+
+    return json.dumps(_tenant_gotchas(tenant, region))
 
 
 @register_if_enabled("cluster")
-def customer_status(customer: str, environment: str) -> str:
+def tenant_status(tenant: str, environment: str) -> str:
     """Get aggregated environment status: pods, ArgoCD, OpenSearch health."""
-    from .tools.customer import customer_status as _customer_status
+    from .tools.tenant import tenant_status as _tenant_status
 
-    return json.dumps(_customer_status(customer, environment))
+    return json.dumps(_tenant_status(tenant, environment))
 
 
 # ---------------------------------------------------------------------------
@@ -263,12 +263,12 @@ def customer_status(customer: str, environment: str) -> str:
 
 
 @register_if_enabled("cluster")
-def cluster_connect(customer: str, environment: str, region: str | None = None) -> str:
-    """Connect to a customer's Kubernetes cluster via Teleport.
+def cluster_connect(tenant: str, environment: str, region: str | None = None) -> str:
+    """Connect to a tenant's Kubernetes cluster via Teleport.
     Must be called before using cluster_query, cluster_exec, or cluster_logs."""
     from .tools.cluster import cluster_connect as _cluster_connect
 
-    return json.dumps(_cluster_connect(customer, environment, region))
+    return json.dumps(_cluster_connect(tenant, environment, region))
 
 
 @register_if_enabled("cluster")
@@ -327,7 +327,7 @@ def cluster_logs(
 @mcp.tool()
 @log_tool_call
 def upgrade_analyze(
-    customer: str,
+    tenant: str,
     environment: str,
     csr_mr: int | None = None,
     pr_mr: int | None = None,
@@ -337,7 +337,7 @@ def upgrade_analyze(
     from .tools.upgrade import upgrade_analyze as _upgrade_analyze
 
     return json.dumps(
-        _upgrade_analyze(customer, environment, csr_mr, pr_mr, model)
+        _upgrade_analyze(tenant, environment, csr_mr, pr_mr, model)
     )
 
 
@@ -367,8 +367,8 @@ def ssm_get_by_path(path: str) -> str:
 @mcp.tool()
 @log_tool_call
 def ssm_eks_parameters(environment: list[str] | None = None, profile: str | None = None) -> str:
-    """Get EKS/FluxCD SSM parameters (argo-application.yaml, kustomization.yaml) from customer-hub.
-    Requires a customer-hub AWS profile."""
+    """Get EKS/FluxCD SSM parameters (argo-application.yaml, kustomization.yaml) from tenant-hub.
+    Requires a tenant-hub AWS profile."""
     from .tools.ssm import ssm_eks_parameters as _ssm_eks_parameters
 
     return json.dumps(_ssm_eks_parameters(environment, profile))
@@ -380,22 +380,22 @@ def ssm_eks_parameters(environment: list[str] | None = None, profile: str | None
 
 
 @register_if_enabled("cluster")
-def drift_detect(customer: str, environment: str) -> str:
-    """Detect configuration drift in a customer's environment.
+def drift_detect(tenant: str, environment: str) -> str:
+    """Detect configuration drift in a tenant's environment.
     Compares desired state (git) against actual state: artifact files, logging,
     stage values, dsconfig samples, stale files, and more."""
     from .tools.drift import drift_detect as _drift_detect
 
-    return json.dumps(_drift_detect(customer, environment))
+    return json.dumps(_drift_detect(tenant, environment))
 
 
 @register_if_enabled("cluster")
-def drift_reconcile(customer: str, environment: str) -> str:
+def drift_reconcile(tenant: str, environment: str) -> str:
     """Generate a reconciliation plan for detected drift.
     Returns actions for user approval — does NOT execute directly."""
     from .tools.drift import drift_reconcile as _drift_reconcile
 
-    return json.dumps(_drift_reconcile(customer, environment))
+    return json.dumps(_drift_reconcile(tenant, environment))
 
 
 @register_if_enabled("cluster")
@@ -417,18 +417,18 @@ def drift_reconcile_confirm(execution_id: str) -> str:
 
 @mcp.tool()
 @log_tool_call
-def repo_clone(customer: str) -> str:
-    """Clone customer repos (cluster-state-repo + profile-repo) to ~/pingcloud/customers/.
+def repo_clone(tenant: str) -> str:
+    """Clone tenant repos (cluster-state-repo + profile-repo) to ~/pingcloud/tenants/.
     If already cloned, pulls latest changes."""
     from .tools.repo import repo_clone as _repo_clone
 
-    return json.dumps(_repo_clone(customer))
+    return json.dumps(_repo_clone(tenant))
 
 
 @mcp.tool()
 @log_tool_call
-def csr_read(customer: str, environment: str, path: str) -> str:
-    """Read a file from the customer's cluster-state-repo at the env branch (origin/<env-branch>).
+def csr_read(tenant: str, environment: str, path: str) -> str:
+    """Read a file from the tenant's cluster-state-repo at the env branch (origin/<env-branch>).
 
     Use this to inspect ACTUAL CSR state — what's currently in custom-patches.yaml,
     sealed-secrets.yaml, base/env_vars, the kustomization for a particular component,
@@ -440,13 +440,13 @@ def csr_read(customer: str, environment: str, path: str) -> str:
     snippet. See CLAUDE.md Workflow B + Source-of-Truth matrix.
 
     Args:
-        customer: Customer directory name (e.g. 'deloitte')
-        environment: Environment type ('dev', 'test', 'stage', 'prod', 'customer-hub')
+        tenant: Tenant directory name (e.g. 'deloitte')
+        environment: Environment type ('dev', 'test', 'stage', 'prod', 'tenant-hub')
         path: Path inside the CSR (e.g. 'k8s-configs/base/custom-patches.yaml',
               'k8s-configs/dev/env_vars', 'k8s-configs/base/custom-resources/sealed-foo.yaml')
 
     Returns:
-        JSON: { "customer", "environment", "branch_read": "origin/<env-branch>",
+        JSON: { "tenant", "environment", "branch_read": "origin/<env-branch>",
                 "path", "content": <file-content-as-string>, "exists": bool }.
         On error (file missing, etc.) returns { "error": "..." } and the caller
         should treat the file as not-yet-existing.
@@ -457,11 +457,11 @@ def csr_read(customer: str, environment: str, path: str) -> str:
     try:
         from .utils.environment import Environment
 
-        env = Environment(customer, environment, read_only=True)
+        env = Environment(tenant, environment, read_only=True)
         try:
             content = env.read_at_env_branch(path)
             return json.dumps({
-                "customer": customer,
+                "tenant": tenant,
                 "environment": environment,
                 "branch_read": f"origin/{env.env_branch}",
                 "path": path,
@@ -470,7 +470,7 @@ def csr_read(customer: str, environment: str, path: str) -> str:
             })
         except Exception as inner:
             return json.dumps({
-                "customer": customer,
+                "tenant": tenant,
                 "environment": environment,
                 "branch_read": f"origin/{env.env_branch}",
                 "path": path,
@@ -483,27 +483,27 @@ def csr_read(customer: str, environment: str, path: str) -> str:
 
 @mcp.tool()
 @log_tool_call
-def csr_list(customer: str, environment: str, path: str = "") -> str:
-    """List files/directories at a path in the customer's CSR at the env branch.
+def csr_list(tenant: str, environment: str, path: str = "") -> str:
+    """List files/directories at a path in the tenant's CSR at the env branch.
 
     Use this to discover what files/resources exist before deciding what to read or
     modify. Common starting points: '' (repo root), 'k8s-configs/base',
     'k8s-configs/base/custom-resources', 'k8s-configs/<env>'.
 
     Args:
-        customer: Customer directory name
+        tenant: Tenant directory name
         environment: Environment type
         path: Directory path inside the CSR (empty for repo root)
 
     Returns:
-        JSON: { "customer", "environment", "branch_read", "path", "entries": [...] }.
+        JSON: { "tenant", "environment", "branch_read", "path", "entries": [...] }.
         Each entry has "name", "type" (blob/tree), "size".
     """
     try:
         import subprocess
         from .utils.environment import Environment
 
-        env = Environment(customer, environment, read_only=True)
+        env = Environment(tenant, environment, read_only=True)
         ref = f"origin/{env.env_branch}"
         target = f"{ref}:{path}" if path else ref
         result = subprocess.run(
@@ -525,7 +525,7 @@ def csr_list(customer: str, environment: str, path: str = "") -> str:
                 "size": parts[3],
             })
         return json.dumps({
-            "customer": customer,
+            "tenant": tenant,
             "environment": environment,
             "branch_read": ref,
             "path": path,
@@ -547,8 +547,8 @@ def repo_diff(repo_path: str, base_ref: str, head_ref: str) -> str:
 @mcp.tool()
 @log_tool_call
 def repo_search(pattern: str, repo_paths: list[str] | None = None) -> str:
-    """Search for a pattern across customer repos using git grep.
-    If no repo_paths given, searches all repos under ~/pingcloud/customers/."""
+    """Search for a pattern across tenant repos using git grep.
+    If no repo_paths given, searches all repos under ~/pingcloud/tenants/."""
     from .tools.repo import repo_search as _repo_search
 
     return json.dumps(_repo_search(pattern, repo_paths))
@@ -571,23 +571,23 @@ def repo_changelog(repo_path: str, from_ref: str, to_ref: str) -> str:
 @mcp.tool()
 @log_tool_call
 def csr_render(
-    customer: str,
+    tenant: str,
     environment: str,
     target: str = "all",
     force: bool = False,
 ) -> str:
-    """Render a customer's CSR manifests (kustomize + helm) and return metadata.
+    """Render a tenant's CSR manifests (kustomize + helm) and return metadata.
 
-    Renders the customer's cluster-state-repo at origin/<env-branch> using the
+    Renders the tenant's cluster-state-repo at origin/<env-branch> using the
     same kustomize+helm pipeline as the upgrade-assistant. Downloads kustomize
     and helm binaries on first call if they're not already cached.
 
-    Rendered output is cached at ~/.cache/gitops-mcp/renders/<customer>/<env>/<sha>/<target>.yaml.
+    Rendered output is cached at ~/.cache/gitops-mcp/renders/<tenant>/<env>/<sha>/<target>.yaml.
     The cache is reused if the CSR sha matches and the file is < 1 hour old.
 
     Args:
-        customer: Customer directory name (e.g. 'deloitte')
-        environment: Environment type ('dev', 'test', 'stage', 'prod', 'customer-hub')
+        tenant: Tenant directory name (e.g. 'deloitte')
+        environment: Environment type ('dev', 'test', 'stage', 'prod', 'tenant-hub')
         target: What to render — one of:
                   'all'       — render every present microservice + platform (slow)
                   'platform'  — render only k8s-configs/ (kustomize-only, fast)
@@ -596,7 +596,7 @@ def csr_render(
 
     Returns:
         JSON: {
-          customer, environment, branch_read, target,
+          tenant, environment, branch_read, target,
           output_path,           # path on disk to the rendered YAML
           cached: bool,          # True if the cache was used
           render_time_seconds,   # 0.0 if cached
@@ -619,7 +619,7 @@ def csr_render(
         from .manifest.binaries import ensure_binaries
         from .manifest.helmcharts import list_available_microservices
 
-        env = Environment(customer, environment, read_only=True)
+        env = Environment(tenant, environment, read_only=True)
         csr_path = env.csr_path
         env_branch = env.env_branch
         branch_read = f"origin/{env_branch}"
@@ -631,7 +631,7 @@ def csr_render(
 
         download_messages = ensure_binaries(version)
 
-        output_base = Path.home() / ".cache" / "gitops-mcp" / "renders" / customer / environment
+        output_base = Path.home() / ".cache" / "gitops-mcp" / "renders" / tenant / environment
 
         def _do_render() -> str:
             """Actually render and return concatenated YAML content."""
@@ -659,7 +659,7 @@ def csr_render(
                     available = list_available_microservices(csr_path, MICROSERVICE_DIRS, region)
                     if target not in available:
                         raise RuntimeError(
-                            f"microservice {target!r} not present for {customer} at version {version}; "
+                            f"microservice {target!r} not present for {tenant} at version {version}; "
                             f"available: {', '.join(available) or 'none'}"
                         )
                     try:
@@ -675,7 +675,7 @@ def csr_render(
 
         start = _time.monotonic()
         content, cached, csr_sha = read_or_render(
-            customer=customer,
+            tenant=tenant,
             env=environment,
             env_branch=env_branch,
             csr_path=csr_path,
@@ -687,13 +687,13 @@ def csr_render(
 
         # Write the final merged output to a stable path in the cache
         from .manifest.cache import cache_path
-        cp = cache_path(customer, environment, csr_sha, target)
+        cp = cache_path(tenant, environment, csr_sha, target)
         cp.parent.mkdir(parents=True, exist_ok=True)
         if not cached:
             cp.write_text(content, encoding="utf-8")
 
         return json.dumps({
-            "customer": customer,
+            "tenant": tenant,
             "environment": environment,
             "branch_read": branch_read,
             "target": target,
@@ -706,7 +706,7 @@ def csr_render(
 
     except Exception as e:
         return json.dumps({
-            "customer": customer,
+            "tenant": tenant,
             "environment": environment,
             "target": target,
             "error": str(e),
@@ -716,13 +716,13 @@ def csr_render(
 @mcp.tool()
 @log_tool_call
 def csr_render_resource(
-    customer: str,
+    tenant: str,
     environment: str,
     kind: str,
     name: str,
     namespace: str | None = None,
 ) -> str:
-    """Render a specific Kubernetes resource from the customer's CSR manifests.
+    """Render a specific Kubernetes resource from the tenant's CSR manifests.
 
     Identifies which microservice (or platform tier) contains the resource by
     parsing the helmCharts sections in kustomization.yaml files. Renders only
@@ -734,7 +734,7 @@ def csr_render_resource(
     rendering the entire CSR.
 
     Args:
-        customer: Customer directory name (e.g. 'deloitte')
+        tenant: Tenant directory name (e.g. 'deloitte')
         environment: Environment type ('dev', 'test', 'stage', 'prod')
         kind: Kubernetes resource kind (e.g. 'ConfigMap', 'Deployment')
         name: Resource name (e.g. 'nginx-configuration')
@@ -742,7 +742,7 @@ def csr_render_resource(
 
     Returns:
         JSON: {
-          customer, environment, kind, name, namespace,
+          tenant, environment, kind, name, namespace,
           target_rendered,    # which microservice or 'platform' was rendered
           resource_yaml,      # the matched resource's YAML text (or None)
           found: bool,
@@ -761,7 +761,7 @@ def csr_render_resource(
         import re as _re
         import tempfile
 
-        env = Environment(customer, environment, read_only=True)
+        env = Environment(tenant, environment, read_only=True)
         csr_path = env.csr_path
         env_branch = env.env_branch
         version = env.base_env_vars.get("K8S_GIT_BRANCH", "v2.1.0")
@@ -813,7 +813,7 @@ def csr_render_resource(
         for tgt in targets_to_try:
             try:
                 content, cached, csr_sha = read_or_render(
-                    customer=customer,
+                    tenant=tenant,
                     env=environment,
                     env_branch=env_branch,
                     csr_path=csr_path,
@@ -835,7 +835,7 @@ def csr_render_resource(
 
         if found_resource is None:
             return json.dumps({
-                "customer": customer,
+                "tenant": tenant,
                 "environment": environment,
                 "kind": kind,
                 "name": name,
@@ -853,10 +853,10 @@ def csr_render_resource(
                 ),
             })
 
-        cp = cache_path(customer, environment, csr_sha_out, matched_target)
+        cp = cache_path(tenant, environment, csr_sha_out, matched_target)
 
         return json.dumps({
-            "customer": customer,
+            "tenant": tenant,
             "environment": environment,
             "kind": kind,
             "name": name,
@@ -871,7 +871,7 @@ def csr_render_resource(
 
     except Exception as e:
         return json.dumps({
-            "customer": customer,
+            "tenant": tenant,
             "environment": environment,
             "kind": kind,
             "name": name,
@@ -938,17 +938,17 @@ def artifact_upload_confirm(execution_id: str) -> str:
 
 @mcp.tool()
 @log_tool_call
-def secret_list(customer: str, environment: str) -> str:
-    """List sealed secrets for a customer environment (from CSR sealed-secrets.yaml and custom-resources/)."""
+def secret_list(tenant: str, environment: str) -> str:
+    """List sealed secrets for a tenant environment (from CSR sealed-secrets.yaml and custom-resources/)."""
     from .tools.secret import secret_list as _secret_list
 
-    return json.dumps(_secret_list(customer, environment))
+    return json.dumps(_secret_list(tenant, environment))
 
 
 @mcp.tool()
 @log_tool_call
 def secret_cert_host(
-    customer: str,
+    tenant: str,
     environment: str,
     cert_path: str,
     key_path: str | None = None,
@@ -958,13 +958,13 @@ def secret_cert_host(
     Returns preview for user approval — does NOT execute directly."""
     from .tools.secret import secret_cert_host as _secret_cert_host
 
-    return json.dumps(_secret_cert_host(customer, environment, cert_path, key_path, hosts))
+    return json.dumps(_secret_cert_host(tenant, environment, cert_path, key_path, hosts))
 
 
 @mcp.tool()
 @log_tool_call
 def secret_custom(
-    customer: str,
+    tenant: str,
     environment: str,
     name: str,
     data: dict[str, str],
@@ -975,16 +975,16 @@ def secret_custom(
     Returns preview for user approval — does NOT execute directly."""
     from .tools.secret import secret_custom as _secret_custom
 
-    return json.dumps(_secret_custom(customer, environment, name, data, namespace, product))
+    return json.dumps(_secret_custom(tenant, environment, name, data, namespace, product))
 
 
 @register_if_enabled("cluster")
-def secret_reconcile(customer: str, environment: str) -> str:
+def secret_reconcile(tenant: str, environment: str) -> str:
     """Compare sealed secrets between git (CSR) and the live cluster.
     Returns a report of secrets in sync, only in git, or only in cluster."""
     from .tools.secret import secret_reconcile as _secret_reconcile
 
-    return json.dumps(_secret_reconcile(customer, environment))
+    return json.dumps(_secret_reconcile(tenant, environment))
 
 
 @mcp.tool()
@@ -1020,18 +1020,18 @@ def secret_custom_confirm(execution_id: str) -> str:
 
 @mcp.tool()
 @log_tool_call
-def patch_list(customer: str, environment: str) -> str:
-    """List current patches applied in a customer environment
+def patch_list(tenant: str, environment: str) -> str:
+    """List current patches applied in a tenant environment
     (from custom-patches.yaml and kustomization.yaml)."""
     from .tools.patch import patch_list as _patch_list
 
-    return json.dumps(_patch_list(customer, environment))
+    return json.dumps(_patch_list(tenant, environment))
 
 
 @mcp.tool()
 @log_tool_call
 def patch_kust(
-    customer: str,
+    tenant: str,
     environment: str,
     patch_file: str,
     # NOTE: `patch_file` must be a path to a kustomization YAML file the caller
@@ -1045,7 +1045,7 @@ def patch_kust(
     Returns preview for user approval — does NOT execute directly."""
     from .tools.patch import patch_kust as _patch_kust
 
-    return json.dumps(_patch_kust(customer, environment, patch_file, skip_checks, git_message))
+    return json.dumps(_patch_kust(tenant, environment, patch_file, skip_checks, git_message))
 
 
 @mcp.tool()
@@ -1063,7 +1063,7 @@ def patch_kust_confirm(execution_id: str) -> str:
 @mcp.tool()
 @log_tool_call
 def patch_custom(
-    customer: str,
+    tenant: str,
     environment: str,
     patch_file: str,
     patch_args: dict[str, str] | None = None,
@@ -1075,7 +1075,7 @@ def patch_custom(
     NotImplementedError. Do NOT pass a bare template filename to patch_file.
 
     CORRECT APPROACH for any custom patch — follow CLAUDE.md Workflow B:
-      1. Call csr_read(customer, env, 'k8s-configs/base/custom-patches.yaml') to
+      1. Call csr_read(tenant, env, 'k8s-configs/base/custom-patches.yaml') to
          see existing patches.
       2. Call csr_read for the resource being patched (ConfigMap, Deployment, etc.)
          to read its actual name, namespace, and existing data fields from the CSR.
@@ -1090,7 +1090,7 @@ def patch_custom(
     of past patch patterns (reference only — not tool input).
 
     Args:
-        customer: Customer directory name
+        tenant: Tenant directory name
         environment: Environment type (dev, test, stage, prod)
         patch_file: MUST be an absolute path to a YAML file already constructed
             on disk by the caller (NOT a bare bundled-template name). Bare
@@ -1099,7 +1099,7 @@ def patch_custom(
     """
     from .tools.patch import patch_custom as _patch_custom
 
-    return json.dumps(_patch_custom(customer, environment, patch_file, patch_args))
+    return json.dumps(_patch_custom(tenant, environment, patch_file, patch_args))
 
 
 @mcp.tool()
@@ -1119,9 +1119,9 @@ def patch_custom_confirm(execution_id: str) -> str:
 # ---------------------------------------------------------------------------
 
 
-@mcp.resource("gitops://customers")
-def list_all_customers() -> str:
-    """P1AS customer data is in the P1AS GA Environments Report spreadsheet.
+@mcp.resource("gitops://tenants")
+def list_all_tenants() -> str:
+    """P1AS tenant data is in the P1AS GA Environments Report spreadsheet.
     Use Glean MCP to search or read it. URL: https://docs.google.com/spreadsheets/d/1LwJJOGVa-RDC-SeFFN-sMcG1S9iHrtfCwI4emPQJpWg/edit?usp=sharing"""
     return json.dumps({
         "source": "P1AS GA Environments Report (Google Sheet)",
@@ -1133,7 +1133,7 @@ def list_all_customers() -> str:
 @mcp.resource("gitops://references")
 def get_references() -> str:
     """P1AS reference guide — where to find information about P1AS systems,
-    GitLab repo URL patterns, customer data sources, Teleport, AWS regions,
+    GitLab repo URL patterns, tenant data sources, Teleport, AWS regions,
     platform versions, Jira/Confluence access, and more.
     Read this when you need to look up how to access a P1AS system or resource."""
     from pathlib import Path

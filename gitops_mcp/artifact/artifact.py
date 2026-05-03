@@ -19,29 +19,29 @@ class Artifact:
         """ Get Artifact object """
         roles = get_config('RoleTypes')
         aws_profile = AwsProfile(profile)
-        # Profile must be either customer-hub-<customer_name> or csg-beluga-super-admin
-        if not aws_profile.profile_name.startswith('customer-hub') and aws_profile.role_name != roles['csg_admin']:
+        # Profile must be either tenant-hub-<tenant_name> or csg-beluga-super-admin
+        if not aws_profile.profile_name.startswith('tenant-hub') and aws_profile.role_name != roles['csg_admin']:
             secho(f"Error: Invalid aws profile '{aws_profile.profile_name}'!", fg='bright_red')
-            secho("Select 'csg-beluga-super-admin' profile for public artifact and for private artifact choose 'customer-hub-<customer-name>' profile.", fg='yellow')
+            secho("Select 'csg-beluga-super-admin' profile for public artifact and for private artifact choose 'tenant-hub-<tenant-name>' profile.", fg='yellow')
             raise Abort()
 
-        session = AwsSession(profile=aws_profile, assume_role=roles['platform'] if aws_profile.profile_name.startswith('customer-hub') else None)
+        session = AwsSession(profile=aws_profile, assume_role=roles['platform'] if aws_profile.profile_name.startswith('tenant-hub') else None)
         s3_client = session.client('s3')
         bucket_name = get_config('ArtifactBucket', key='csg-beluga') if session.role_name == roles['csg_admin'] else cls._get_pingbinarybucket_name(s3_client)
         return cls(s3_client=s3_client, bucket_name=bucket_name)
 
     @classmethod
     def _get_pingbinarybucket_name(cls, s3_client)-> str:
-        """ Get pingbinarybucket name in customer-hub account """
-        bucket_name = get_config('ArtifactBucket', key='customer-hub')
+        """ Get pingbinarybucket name in tenant-hub account """
+        bucket_name = get_config('ArtifactBucket', key='tenant-hub')
         response = s3_client.list_buckets()
 
         for bucket in response['Buckets']:
             if bucket_name in bucket['Name']:
                 return bucket['Name']
 
-        secho(f'{bucket_name} not found in the customer environment account!', fg='bright_red')
-        secho("Check aws account id of the customer's customer-hub environment is correctly defined in the profile.", fg='yellow')
+        secho(f'{bucket_name} not found in the tenant environment account!', fg='bright_red')
+        secho("Check aws account id of the tenant's tenant-hub environment is correctly defined in the profile.", fg='yellow')
         raise Abort()
 
     def _artifact_exists(self, key: str)-> bool:

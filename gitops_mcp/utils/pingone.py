@@ -114,8 +114,8 @@ class PingOne:
         prefix = ["Default", "Platform", "GA_", "deleted-", "temp-", "trial-", "c-", "20191104"]
 
         filtered = {
-            name: {"id": _id, "customer": customer} for pop in populations
-            if pop and (name := pop.get("name")) and (_id := pop.get("id")) and (customer := pop.get("description"))
+            name: {"id": _id, "tenant": tenant} for pop in populations
+            if pop and (name := pop.get("name")) and (_id := pop.get("id")) and (tenant := pop.get("description"))
             and not any(name.startswith(p) for p in prefix)
         }
 
@@ -171,14 +171,14 @@ class PingOne:
         if response.json().get("id") != population_id:
             raise ValueError("Population ID mismatch in response.")
 
-    def _set_customer_id(self, user_id: str, customer_id: str) -> None:
-        """ Set customer Id for a user in a PingOne environment. """
+    def _set_tenant_id(self, user_id: str, tenant_id: str) -> None:
+        """ Set tenant Id for a user in a PingOne environment. """
 
         url = f"{self.api_url}/environments/{self.env_id}/users/{user_id}"
-        response = patch(url, headers=self.auth_header, json={"customers": customer_id}, timeout=30)
+        response = patch(url, headers=self.auth_header, json={"tenants": tenant_id}, timeout=30)
         response.raise_for_status()
-        if response.json().get("customers") != customer_id:
-            raise ValueError("Customer ID mismatch in response.")
+        if response.json().get("tenants") != tenant_id:
+            raise ValueError("Tenant ID mismatch in response.")
 
         return response
 
@@ -199,7 +199,7 @@ class PingOne:
         return self._get_data(response, "users")
 
     def get_population_name(self, key: str, value: str)-> str:
-        """ Get population name by population id or customer id. """
+        """ Get population name by population id or tenant id. """
         return next((name for name, val in self.populations.items() if val.get(key) == value), None)
 
     def update_user_population(self, username: str=None, population: str=None) -> None:
@@ -210,9 +210,9 @@ class PingOne:
         selected_population = self._select_population(population=population, current_population=current_population)
 
         try:
-            # Update population and customer ID for the user
+            # Update population and tenant ID for the user
             self._set_population(user_id=user.get("id"), population_id=self.populations[selected_population]["id"])
-            self._set_customer_id(user_id=user.get("id"), customer_id=self.populations[selected_population]["customer"])
+            self._set_tenant_id(user_id=user.get("id"), tenant_id=self.populations[selected_population]["tenant"])
             echo(f"\n✅ Population is updated to {style(selected_population, fg='green', bold=True)} for {style(user.get('username'), fg='green')} in {self.env_name}\n")
 
         except (exceptions.HTTPError, ValueError) as err:

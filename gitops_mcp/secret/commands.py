@@ -12,16 +12,16 @@ def secret():
     """ Custom secret and TLS certificate commands """
 
 @secret.command()
-@click.option('-c', '--customer-dir', help='Customer CSR directory name')
-@click.option('-e', '--environment', help='Customer environment', type=click.Choice(get_config('EnvironmentTypes')))
+@click.option('-c', '--tenant-dir', help='Tenant CSR directory name')
+@click.option('-e', '--environment', help='Tenant environment', type=click.Choice(get_config('EnvironmentTypes')))
 @click.option('-t', '--ticket', help='Jira ticket')
 @click.option('-f', '--certificate', help='Certificate file in PKCS or PEM format (pfx, p12, pem, crt, cer)', type=ClickPathWithTilde(exists=True, dir_okay=False, path_type=Path))
 @click.option('-k', '--key', help='Key file [Required for PEM certificate]', type=click.Path(exists=True, dir_okay=False, path_type=Path))
 @click.option('--dry-run', default=False, show_default=True, is_flag=True, help="Skip merge request")
-def cert_host(customer_dir, environment, ticket, certificate, key, dry_run):
+def cert_host(tenant_dir, environment, ticket, certificate, key, dry_run):
     """ add or update TLS secret and virtual host(s) """
 
-    env = Environment.get_environment(customer_dir, environment, ticket, dry_run)
+    env = Environment.get_environment(tenant_dir, environment, ticket, dry_run)
     click.echo(f"\nCreating or updating TLS secret(s) and virtual host(s) for {click.style(env, fg='green')} ...\n")
 
     while True:
@@ -62,18 +62,18 @@ def cert_host(customer_dir, environment, ticket, certificate, key, dry_run):
         click.secho("\nDone.", bold=True)
 
 @secret.command()
-@click.option('-c', '--customer-dir', help='Customer CSR directory name')
-@click.option('-e', '--environment', help='Customer environment', type=click.Choice(get_config('EnvironmentTypes')))
+@click.option('-c', '--tenant-dir', help='Tenant CSR directory name')
+@click.option('-e', '--environment', help='Tenant environment', type=click.Choice(get_config('EnvironmentTypes')))
 @click.option('-t', '--ticket', help='Jira ticket')
 @click.option('-s', '--literal', help='A key and literal value to insert in secret (e.g -s key1=value1 -s ca.crt=/tmp/ca.crt)', multiple=True)
 @click.option('-f', '--sealed-filename', help='Sealed secret filename', type=ClickPathWithTilde(dir_okay=False, path_type=Path))
 @click.option('-p', '--product', help='Mount secret(s) into the product', type=click.Choice(['pingdirectory', 'pingdatasync', 'logstash']))
 @click.option('--dry-run', default=False, show_default=True, is_flag=True, help="Skip merge request")
 @click.option('--debug', help='Print debug messages', is_flag=True)
-def custom_secret(customer_dir, environment, ticket, literal, sealed_filename, product, dry_run, debug):
+def custom_secret(tenant_dir, environment, ticket, literal, sealed_filename, product, dry_run, debug):
     """ add or update custom secret(s) """
 
-    env = Environment.get_environment(customer_dir, environment, ticket, dry_run)
+    env = Environment.get_environment(tenant_dir, environment, ticket, dry_run)
     click.echo(f"\nCreating or updating custom sealed secret(s) for {click.style(env, fg='green')} ...\n")
 
     custom_secret_obj = CustomSecret(environment=env, secrets=literal, sealed_filename=sealed_filename, product=product, debug=debug)

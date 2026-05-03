@@ -88,14 +88,14 @@ SUPPORTED_ROLLBACK_VERSIONS = [
 
 
 def initialize(
-    customer: str = None, environment: str = None, skip_br_checkout: bool = False
+    tenant: str = None, environment: str = None, skip_br_checkout: bool = False
 ):
     """Initialize global variables and set up environment for the script"""
     global CUSTOMER, CDE, BRANCH, VERSION, PRODUCTS, PREFIX, PROFILE_REPO_LOC, CLUSTER_STATE_REPO_LOC, SECRET_SERVER_BYPASS, DRY_RUN, MINIMAL
-    # When testing, you can pass customer and environment values in initialize() func to skip cmdline arguments parsing
-    args = argument_parser() if not (customer and environment) else None
+    # When testing, you can pass tenant and environment values in initialize() func to skip cmdline arguments parsing
+    args = argument_parser() if not (tenant and environment) else None
 
-    CUSTOMER = customer or args.customer
+    CUSTOMER = tenant or args.tenant
     CDE = environment or args.environment
     VERSION = getattr(args, "version", None)
     PRODUCTS = getattr(args, "product", [])
@@ -104,30 +104,30 @@ def initialize(
     PREFIX = "post" if "post" in Path(sys.argv[0]).name else "pre"
 
     CLUSTER_STATE_REPO_LOC = (
-        Path.home() / f"pingcloud/customers/{CUSTOMER}/cluster-state-repo"
+        Path.home() / f"pingcloud/tenants/{CUSTOMER}/cluster-state-repo"
     )
-    PROFILE_REPO_LOC = Path.home() / f"pingcloud/customers/{CUSTOMER}/profile-repo"
+    PROFILE_REPO_LOC = Path.home() / f"pingcloud/tenants/{CUSTOMER}/profile-repo"
 
     SECRET_SERVER_BYPASS = getattr(args, "secret_server_bypass", False)
     DRY_RUN = getattr(args, "dry_run", False)
     MINIMAL = getattr(args, "minimal", False)
 
-    # Validate customer's CSR and PR repos
-    validate_customer_repo()
+    # Validate tenant's CSR and PR repos
+    validate_tenant_repo()
 
     # Skip branch checkout when testing
     if not skip_br_checkout:
         checkout_repos()
 
-    # Set enviornment variables from customer's env repos (Should be placed after checkout_repos())
+    # Set enviornment variables from tenant's env repos (Should be placed after checkout_repos())
     get_environment_info()
 
     # I'm not sure why this is needed, but it was in the original code
     warnings.filterwarnings("ignore")
 
 
-def validate_customer_repo() -> None:
-    """ " Validate customer environment CSR and PR repos"""
+def validate_tenant_repo() -> None:
+    """ " Validate tenant environment CSR and PR repos"""
     for repo in [CLUSTER_STATE_REPO_LOC, PROFILE_REPO_LOC]:
         if not repo.is_dir():
             print(
@@ -213,7 +213,7 @@ def argument_parser():
     """Get script arguments from command line"""
 
     script_name = Path(sys.argv[0]).name
-    environments = ["dev", "test", "stage", "prod", "customer-hub"]
+    environments = ["dev", "test", "stage", "prod", "tenant-hub"]
 
     parser = argparse.ArgumentParser(
         description="Platform upgrade script v2.0.x, v2.1.x -> v2.2.x",
@@ -227,14 +227,14 @@ def argument_parser():
     )
     parser.add_argument(
         "-c",
-        "--customer",
-        help="Customer CSR, PR repos parent dir name (e.g vizio) in ~/pingcloud/customers/",
+        "--tenant",
+        help="Tenant CSR, PR repos parent dir name (e.g vizio) in ~/pingcloud/tenants/",
         required=True,
     )
     parser.add_argument(
         "-e",
         "--environment",
-        help=f"Customer environment [{', '.join(environments)}]",
+        help=f"Tenant environment [{', '.join(environments)}]",
         choices=environments,
         required=True,
     )
@@ -298,7 +298,7 @@ def argument_parser():
 
 
 def get_environment_info():
-    """Set customer environment variables from CSR and PR repos"""
+    """Set tenant environment variables from CSR and PR repos"""
 
     global BASE_ENV_VARS_FILE, BASE_VALUES_FILE, CUSTOM_PATCHES_FILE, SEALED_SECRETS_FILE, SECRETS_FILE, BASE_KUSTOMIZATIONS_FILE
     global BASE_ENV_VARS, CURRENT_VERSION, PRIMARY_REGION, REGIONS, PRIMARY_TENANT_DOMAIN, TENANT, BASE_DN, IS_MULTI_CLUSTER, IS_GA, STAGE, regions_all, CWD, IS_PF_PROVISIONING_ENABLED, ARGO_APPS, TENANT_DOMAINS, REGIONS_PING, CUSTOMER_INFO, AWS_ACCOUNTS, LOGS_DIR, OUTPUT_DIR, MICROSERVICES, UMBRELLA_CHARTS
@@ -337,11 +337,11 @@ def get_environment_info():
     AWS_ACCOUNTS = get_aws_account_ids(
         profile_names=[
             f"{CDE}-{TENANT}@{REGIONS_PING[0]}",
-            f"customer-hub-{TENANT}@{REGIONS_PING[0]}",
+            f"tenant-hub-{TENANT}@{REGIONS_PING[0]}",
         ]
     )
 
-    # Append secondary regions/domains for multi-region customers
+    # Append secondary regions/domains for multi-region tenants
     if IS_MULTI_CLUSTER:
         REGIONS.extend(
             region.name
@@ -365,7 +365,7 @@ def get_environment_info():
                 get_aws_account_ids(
                     profile_names=[
                         f"{CDE}-{TENANT}@{region}",
-                        f"customer-hub-{TENANT}@{region}",
+                        f"tenant-hub-{TENANT}@{region}",
                     ]
                 )
             )
@@ -1398,7 +1398,7 @@ def banner(msg: str):
     print(
         f"\n🚀 Initializing {msg} for {CUSTOMER_INFO} from {BOLD}{CURRENT_VERSION}{RESET} to {YELLOW}{VERSION}{RESET} version ...\n"
     )
-    print(f"Customer: {CUSTOMER}")
+    print(f"Tenant: {CUSTOMER}")
     print(f"Environment: {CDE}")
     print(f"Microservices: {json.dumps(MICROSERVICES, indent=2)}")
     print(f"Umbrella Charts: {json.dumps(UMBRELLA_CHARTS, indent=2)}")

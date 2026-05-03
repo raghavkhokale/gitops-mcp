@@ -54,10 +54,10 @@ def _redact_secrets(params: dict[str, Any]) -> dict[str, Any]:
 
 
 def _extract_context(params: dict[str, Any]) -> dict[str, str]:
-    """Extract customer/environment context from params if present."""
+    """Extract tenant/environment context from params if present."""
     context = {}
-    if "customer" in params:
-        context["customer"] = params["customer"]
+    if "tenant" in params:
+        context["tenant"] = params["tenant"]
     if "environment" in params:
         context["environment"] = params["environment"]
     return context

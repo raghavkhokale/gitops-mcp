@@ -13,7 +13,7 @@ from gitops_mcp.utils.common import run_cmd, get_password, get_config, get_envir
 
 @click.group()
 def misc():
-    """ Misc commands (run-cmd, customer-version, env-info, logging) """
+    """ Misc commands (run-cmd, tenant-version, env-info, logging) """
 
 @misc.command()
 @click.option('-p', '--profile', help='AWS config profile name')
@@ -46,25 +46,25 @@ def run_cmds(profile, debug):
 
 @misc.command()
 @click.option('--enable/--disable', required=True, help='Enable or disable logging')
-@click.option('-c', '--customer-dir', required=True, help='Customer CSR directory name')
-@click.option('-e', '--environment', required=True, help='Customer environment', type=click.Choice(get_environment_types()))
+@click.option('-c', '--tenant-dir', required=True, help='Tenant CSR directory name')
+@click.option('-e', '--environment', required=True, help='Tenant environment', type=click.Choice(get_environment_types()))
 @click.option('-s', '--product', required=True, type=click.Choice(['pingaccess', 'pingfederate']))
 @click.option('-t', '--ticket', help='Jira ticket number')
-def logging(enable, customer_dir, environment, product, ticket):
+def logging(enable, tenant_dir, environment, product, ticket):
     """ Enable or Disable pingfederate and pingaccess logging """
-    ProductLogging(enable, customer_dir, environment, product, ticket).update_logging()
+    ProductLogging(enable, tenant_dir, environment, product, ticket).update_logging()
 
 
 @misc.command()
-@click.option('-c', '--customer-dir', required=True, help='Customer CSR directory name')
-@click.option('-e', '--environment', required=True, help='Customer environment', type=click.Choice(get_environment_types()))
+@click.option('-c', '--tenant-dir', required=True, help='Tenant CSR directory name')
+@click.option('-e', '--environment', required=True, help='Tenant environment', type=click.Choice(get_environment_types()))
 @click.option('-p', '--product', required=True, help='Product type', type=click.Choice(get_product_types(exclude=['pingaccess-admin', 'pingfederate-admin'])))
 @click.option('-i', '--image', required=True, help='Product image version')
 @click.option('-t', '--ticket', help='Jira ticket number')
 @click.option('--dry-run', default=False, show_default=True, is_flag=True, help="Dry run (don't create merge requests)")
-def img_version(customer_dir, environment, product, image, ticket, dry_run):
+def img_version(tenant_dir, environment, product, image, ticket, dry_run):
     """ Update product images version into base/env_vars """
-    update_image_version(customer_dir, environment, product, image, ticket, dry_run)
+    update_image_version(tenant_dir, environment, product, image, ticket, dry_run)
 
 
 @misc.command()

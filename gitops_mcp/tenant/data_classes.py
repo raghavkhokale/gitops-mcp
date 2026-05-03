@@ -10,7 +10,7 @@ from gitops_mcp.utils.common import get_config
 
 @dataclass
 class EnvironmentData:
-    """ Represents a customer environment with its details. """
+    """ Represents a tenant environment with its details. """
     environment: str
     account_id: str
     vpc_cidr: str
@@ -94,14 +94,14 @@ class EnvironmentData:
         # Write to CSV if requested
         if to_csv:
             # Write the data to a CSV file
-            write_csv(table_data, filename=data.get('customer_dns_safe_name', 'environments'))
+            write_csv(table_data, filename=data.get('tenant_dns_safe_name', 'environments'))
 
 @dataclass
-class CustomerData:
-    """ Represents a customer with its details. """
-    customer_name: str
+class TenantData:
+    """ Represents a tenant with its details. """
+    tenant_name: str
     dns_name: str
-    customer_id: str
+    tenant_id: str
     regions: str
     size: str
     network_type: str
@@ -111,46 +111,46 @@ class CustomerData:
 
     @classmethod
     def headers(cls) -> dict[str, str]:
-        """ Get formatted headers for the customer data table """
+        """ Get formatted headers for the tenant data table """
         return {f.name: f.name.replace("_", " ").title() for f in fields(cls)}
 
     @classmethod
-    def from_json(cls, customer: dict, signin_region: str) -> CustomerData:
-        """ Create a Customer instance from a dict """
+    def from_json(cls, tenant: dict, signin_region: str) -> TenantData:
+        """ Create a Tenant instance from a dict """
 
-        dnsname = customer.get('customer_dns_safe_name')
-        regions_data = get_regions_data(customer, signin_region)
+        dnsname = tenant.get('tenant_dns_safe_name')
+        regions_data = get_regions_data(tenant, signin_region)
         return cls(
-            customer_name=customer.get("customer_name", dnsname),
+            tenant_name=tenant.get("tenant_name", dnsname),
             dns_name=dnsname,
-            customer_id=customer.get('customer_id'),
+            tenant_id=tenant.get('tenant_id'),
             regions=format_regions(regions_data),
-            size=customer.get('deployment_size', 'NA'),
-            network_type=customer.get('network_type', 'NA'),
-            state=customer.get('state', 'NA'),
+            size=tenant.get('deployment_size', 'NA'),
+            network_type=tenant.get('network_type', 'NA'),
+            state=tenant.get('state', 'NA'),
             global_dns=regions_data.get('global_dns', 'NA'),
-            created_at=parse_datetime(customer.get('created_datetime'))
+            created_at=parse_datetime(tenant.get('created_datetime'))
         )
 
     @staticmethod
     def print_table(data: list[dict], signin_region: str, to_csv: bool=False) -> None:
-        """ Print customer data in a table format """
+        """ Print tenant data in a table format """
 
         if not data:
-            secho("Error: No customers found!", fg="red")
+            secho("Error: No tenants found!", fg="red")
             raise Abort()
 
-        # Parse the data into CustomerData objects and sort them by customer name
-        rows = [CustomerData.from_json(item, signin_region) for item in data]
-        rows.sort(key=lambda x: x.customer_name.lower())
+        # Parse the data into TenantData objects and sort them by tenant name
+        rows = [TenantData.from_json(item, signin_region) for item in data]
+        rows.sort(key=lambda x: x.tenant_name.lower())
 
         # convert dataclass objects to dicts for tabulate
         table_data = [vars(row) for row in rows]
-        secho(tabulate(table_data, headers=CustomerData.headers(), tablefmt='fancy_grid', colalign=("left",) * len(table_data[0])))
+        secho(tabulate(table_data, headers=TenantData.headers(), tablefmt='fancy_grid', colalign=("left",) * len(table_data[0])))
 
         if to_csv:
             # Write the data to a CSV file
-            write_csv(table_data, filename=f'customers-{signin_region}')
+            write_csv(table_data, filename=f'tenants-{signin_region}')
 
 def get_regions_data(item: dict, signin_region: str) -> dict:
     """Get region information from a CMDB item."""
@@ -175,13 +175,13 @@ def get_regions_data(item: dict, signin_region: str) -> dict:
     output["secondary_regions"] = ", ".join(sorted(secondary_candidates)) if secondary_candidates else "NA"
 
     # Get multi-region status
-    multi_region = config.get("customer", {}).get("network", {}).get("is_multiregion")
+    multi_region = config.get("tenant", {}).get("network", {}).get("is_multiregion")
     output["is_multi_region"] = "Yes" if (multi_region or len(secondary_candidates) > 1) else "No"
 
     # Get global DNS config
     global_dns = config.get("global_dns", {})
-    if global_dns.get("enable_customer_hub_global_dns"):
-        output["global_dns"] = "customer_hub"
+    if global_dns.get("enable_tenant_hub_global_dns"):
+        output["global_dns"] = "tenant_hub"
     elif global_dns.get("deploy_shared_services_global_dns_records"):
         output["global_dns"] = "shared_services"
 
@@ -208,7 +208,7 @@ def parse_datetime(dt_str: str) -> str:
     return "NA"
 
 def write_csv(data: list[dict], filename: str) -> None:
-    """ Write customer data to a CSV file """
+    """ Write tenant data to a CSV file """
 
     csv_filepath = prompt("\nThe CSV file path", default=Path.home() / f"{filename}.csv")
     with open(csv_filepath, mode='w', newline='', encoding='utf-8') as file:

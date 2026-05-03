@@ -1,4 +1,4 @@
-"""Build the Copilot prompt for the customer-specific upgrade runbook.
+"""Build the Copilot prompt for the tenant-specific upgrade runbook.
 
 A separate pass from ``build_copilot_prompt`` (which produces the
 analysis report). The runbook is a step-by-step operational document
@@ -39,7 +39,7 @@ def _automation_script_url(target_version: str) -> str | None:
 
 def build_instructions_prompt(
     *,
-    customer: str,
+    tenant: str,
     environment: str,
     current_version: str,
     target_version: str,
@@ -53,8 +53,8 @@ def build_instructions_prompt(
     manifests_dir: Path | None,
     upgrade_guide_path: Path | None,
     upgrade_script_dir: Path | None,
-    customer_page_path: Path | None,
-    customer_page_url: str | None,
+    tenant_page_path: Path | None,
+    tenant_page_url: str | None,
     report_path: Path | None,  # retained for API stability; not used in runbook mode
     build_errors_path: Path | None,
     csr_mr: int | None = None,
@@ -121,14 +121,14 @@ def build_instructions_prompt(
     else:
         upgrade_script_line = "- Upgrade script source: not available"
 
-    if customer_page_path and customer_page_path.exists():
-        customer_page_line = f"- Customer gotchas page (local): `{customer_page_path}`"
-    elif customer_page_url:
-        customer_page_line = (
-            f"- Customer gotchas page: read via Glean (`mcp__glean__read_document`) — {customer_page_url}"
+    if tenant_page_path and tenant_page_path.exists():
+        tenant_page_line = f"- Tenant gotchas page (local): `{tenant_page_path}`"
+    elif tenant_page_url:
+        tenant_page_line = (
+            f"- Tenant gotchas page: read via Glean (`mcp__glean__read_document`) — {tenant_page_url}"
         )
     else:
-        customer_page_line = "- Customer gotchas page: not provided"
+        tenant_page_line = "- Tenant gotchas page: not provided"
 
     automation_url = _automation_script_url(target_version)
     if automation_url:
@@ -151,7 +151,7 @@ def build_instructions_prompt(
         build_errors_line = "- Build errors: none detected"
 
     subs = {
-        "customer": customer,
+        "tenant": tenant,
         "environment": environment,
         "current_version": current_version,
         "target_version": target_version,
@@ -172,7 +172,7 @@ def build_instructions_prompt(
         "upgrade_guide_path": str(upgrade_guide_path) if upgrade_guide_path else "",
         "upgrade_script_line": upgrade_script_line,
         "upgrade_script_dir": str(upgrade_script_dir) if upgrade_script_dir else "",
-        "customer_page_line": customer_page_line,
+        "tenant_page_line": tenant_page_line,
         "automation_script_page_line": automation_script_page_line,
         "report_line": report_line,
         "report_path": str(report_path) if report_path else "",

@@ -72,8 +72,8 @@ def _has_blocked_pattern(command: str) -> str | None:
     return None
 
 
-def cluster_connect(customer: str, environment: str, region: str | None = None) -> dict:
-    """Connect to a customer's Kubernetes cluster via Teleport.
+def cluster_connect(tenant: str, environment: str, region: str | None = None) -> dict:
+    """Connect to a tenant's Kubernetes cluster via Teleport.
 
     Authenticates via Teleport, sets up kubeconfig, and returns connection status.
     Must be called before using cluster_query, cluster_exec, or cluster_logs.
@@ -105,7 +105,7 @@ def cluster_connect(customer: str, environment: str, region: str | None = None) 
                     "message": "Teleport login failed. Try running 'tsh login' manually in your terminal.",
                 }
 
-        # List available clusters and filter by customer + environment
+        # List available clusters and filter by tenant + environment
         cluster_output = run_cmd("tsh kube ls --format json", abort_on_error=False)
         import json as _json
         all_clusters = _json.loads(cluster_output)
@@ -117,17 +117,17 @@ def cluster_connect(customer: str, environment: str, region: str | None = None) 
             labels = item.get("labels", {})
             merged = {**item, **labels}
 
-            # Filter: cluster name starts with customer, contains environment
-            if customer.lower() in name.lower() and f"-{environment}-" in name:
+            # Filter: cluster name starts with tenant, contains environment
+            if tenant.lower() in name.lower() and f"-{environment}-" in name:
                 if region and not name.endswith(region):
                     continue
                 clusters.append({"name": name, **{k: v for k, v in merged.items() if k != "labels"}})
 
         if not clusters:
-            # Try looser match — just customer name
+            # Try looser match — just tenant name
             for item in all_clusters:
                 name = item.get("kube_cluster_name", "")
-                if customer.lower() in name.lower():
+                if tenant.lower() in name.lower():
                     labels = item.get("labels", {})
                     clusters.append({"name": name, **{k: v for k, v in {**item, **labels}.items() if k != "labels"}})
 
@@ -136,14 +136,14 @@ def cluster_connect(customer: str, environment: str, region: str | None = None) 
                 all_names = sorted([c.get("kube_cluster_name", "") for c in all_clusters])
                 return {
                     "status": "error",
-                    "message": f"No clusters found matching '{customer}' / '{environment}'.",
+                    "message": f"No clusters found matching '{tenant}' / '{environment}'.",
                     "available_clusters": all_names[:30],
                 }
 
             if len(clusters) > 1:
                 return {
                     "status": "multiple_clusters",
-                    "message": f"Found {len(clusters)} clusters matching '{customer}'. Specify environment or region to narrow down.",
+                    "message": f"Found {len(clusters)} clusters matching '{tenant}'. Specify environment or region to narrow down.",
                     "clusters": [c["name"] for c in clusters],
                 }
 
@@ -162,7 +162,7 @@ def cluster_connect(customer: str, environment: str, region: str | None = None) 
 
         _active_session = {
             "cluster_name": cluster_name,
-            "customer": cluster.get("customer", customer),
+            "tenant": cluster.get("tenant", tenant),
             "environment": cluster.get("environment", environment),
             "region": cluster.get("region", region),
         }

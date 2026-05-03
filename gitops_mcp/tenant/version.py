@@ -1,4 +1,4 @@
-""" Customer version """
+""" Tenant version """
 from json import loads
 from tabulate import tabulate
 from requests import get, RequestException
@@ -6,24 +6,24 @@ from click import echo
 from gitops_mcp.utils.common import get_config
 
 class Version:
-    """ EKS and Beluga versions for customer environments """
-    def __init__(self, customer_name: str, p1as_region: str, environment_types: list[str]=None)-> None:
-        self.customer_name: str = customer_name
+    """ EKS and Beluga versions for tenant environments """
+    def __init__(self, tenant_name: str, p1as_region: str, environment_types: list[str]=None)-> None:
+        self.tenant_name: str = tenant_name
         self.p1as_region: str = p1as_region
         self._metadata: dict = self.get_metadata(environment_types=environment_types or get_config('EnvironmentTypes'))
         self.environment_types: list[str] = list(self.metadata.keys())
 
     @property
     def metadata(self) -> dict[str: dict]:
-        """ Get customer environment(s) metadata """
+        """ Get tenant environment(s) metadata """
         return self._metadata
 
     def get_metadata(self, environment_types: list)-> dict:
-        """" Get metadata for a customer environment """
+        """" Get metadata for a tenant environment """
         metadata = {}
         for env in environment_types:
-            url = f'https://metadata.{self.customer_name}.{self.p1as_region}.ping.cloud' if env == "customer-hub" \
-                else f'https://metadata.{env}-{self.customer_name}.{self.p1as_region}.ping.cloud'
+            url = f'https://metadata.{self.tenant_name}.{self.p1as_region}.ping.cloud' if env == "tenant-hub" \
+                else f'https://metadata.{env}-{self.tenant_name}.{self.p1as_region}.ping.cloud'
 
             try:
                 response = get(url, timeout=3)

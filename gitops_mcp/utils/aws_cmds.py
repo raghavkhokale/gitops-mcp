@@ -10,7 +10,7 @@ class AwsCliCmds(Enum):
         "aws s3api list-objects-v2 --bucket $BUCKET --prefix $product/ --output table " + \
         "--query 'sort_by(Contents[?StorageClass==`STANDARD`], &LastModified)[-4:].{{Name: Key, Date: LastModified, Size: Size}}' --profile {profile_name}; done"
 
-    # List ec2 instances in a customer environment
+    # List ec2 instances in a tenant environment
     EC2_LIST = "aws ec2 describe-instances --filters Name=instance-state-name,Values=running --output table --profile {profile_name} " + \
         " --query 'reverse(sort_by(Reservations[*].Instances[*].{{AvailabilityZone: Placement.AvailabilityZone, Id: InstanceId, LaunchTime: LaunchTime, Name: PrivateDnsName, InstanceType: InstanceType, Nodegroup:Tags[?Key==`eks:nodegroup-name`] | [0].Value}}[], &LaunchTime))'"
 
@@ -23,7 +23,7 @@ class AwsCliCmds(Enum):
         "--query 'AutoScalingGroups[].{{Name: AutoScalingGroupName, Current: DesiredCapacity, Min: MinSize, Max: MaxSize}}'"
 
     # Print last commit id of CSR codecommit repo
-    CODECOMMIT_CSR_REPO_LAST_COMMIT_ID = "for br in customer-hub master stage test dev; do echo \"$br:\t " + \
+    CODECOMMIT_CSR_REPO_LAST_COMMIT_ID = "for br in tenant-hub master stage test dev; do echo \"$br:\t " + \
         "$(aws codecommit get-branch --repository-name cluster-state-repo --branch-name $br --query 'branch.commitId' --output text --profile {profile_name} | cut -c1-7)\"; done"
 
     # Get EKS cluster (control plane) version

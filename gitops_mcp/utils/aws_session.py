@@ -9,7 +9,7 @@ from click import style, secho, confirm, Abort
 from gitops_mcp.utils.common import run_cmd, run_management_server_command, get_config, get_environment_types, print_env_label, PORT_FWD_CMD, START_SESSION_CMD
 from gitops_mcp.utils.profile import AwsProfile
 from gitops_mcp.utils.pingone import PingOne
-from gitops_mcp.customer.port_forward import PortForward
+from gitops_mcp.tenant.port_forward import PortForward
 
 class AwsSession:
     """" Aws Session """
@@ -53,8 +53,8 @@ class AwsSession:
             run_cmd(command=f'saml2aws login -a {self.profile.source_profile}', shell=True, debug=self.debug)
             session = Session(profile_name=self.profile.profile_name)
 
-        # If the user needs to assume PlatformAssumedRole, the environment must be customer-hub
-        if self.role_name == get_config('RoleTypes')['platform'] and self.profile.environment_type == 'customer-hub':
+        # If the user needs to assume PlatformAssumedRole, the environment must be tenant-hub
+        if self.role_name == get_config('RoleTypes')['platform'] and self.profile.environment_type == 'tenant-hub':
             session=Session(profile_name=self.profile.source_profile)
             role_arn = self.profile.role_arn.replace(self.profile.role_name, self.role_name)
             credentials = session.client("sts").assume_role(RoleArn=role_arn, RoleSessionName='beops-cli')["Credentials"]
@@ -91,26 +91,26 @@ class AwsSession:
         return session.client('sts').get_caller_identity()
 
     def _validate_environment(self)-> bool:
-        """ Validate customer environment """
+        """ Validate tenant environment """
 
         # No account id validation for non-GA environment
         if self.role_name != get_config('RoleTypes', key='beluga') or '-ga' not in self.profile.source_profile:
             return True
 
-        # Customer environment domain
+        # Tenant environment domain
         response = self.client('route53').list_hosted_zones_by_name()
         domain = [zone['Name'] for zone in response['HostedZones'] if zone['Name'].endswith('ping.cloud.')][0]
 
-        # Validate customer-hub environment account
-        if self.profile.environment_type == 'customer-hub' and self.profile.customer_name in domain:
+        # Validate tenant-hub environment account
+        if self.profile.environment_type == 'tenant-hub' and self.profile.tenant_name in domain:
             return True
 
         # Validate dev, test, stage, prod environment account
-        if self.profile.environment_type in get_environment_types(exclude='customer-hub') and \
-            all(v in domain for v in [self.profile.environment_type, self.profile.customer_name, self.profile.p1as_region]):
+        if self.profile.environment_type in get_environment_types(exclude='tenant-hub') and \
+            all(v in domain for v in [self.profile.environment_type, self.profile.tenant_name, self.profile.p1as_region]):
             return True
 
-        secho(f"\nThe customer environment aws profile {self.profile.profile_name} doesn't match the domain {domain}", fg='red', bold=True)
+        secho(f"\nThe tenant environment aws profile {self.profile.profile_name} doesn't match the domain {domain}", fg='red', bold=True)
         secho('Please check if the aws account id is correct in the aws profile.', fg='red')
         raise Abort()
 
@@ -137,9 +137,9 @@ class AwsSession:
         print_env_label(self.profile.profile_name, self.account_id)
 
         # Optionally set user population
-        if confirm(f"\n💡 Set the population to {style(self.profile.customer_name, fg='green')}?"):
+        if confirm(f"\n💡 Set the population to {style(self.profile.tenant_name, fg='green')}?"):
             pingone = PingOne(env_name=f"GA-CAP-{self.profile.p1as_region.upper()}")
-            pingone.update_user_population(population=self.profile.customer_name)
+            pingone.update_user_population(population=self.profile.tenant_name)
 
         port_forward = PortForward(service, local_port, debug=self.debug)
         port_forward.port_forward_to_management_server(self.profile.profile_name, self.management_server_id)

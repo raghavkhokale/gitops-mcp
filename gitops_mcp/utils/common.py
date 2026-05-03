@@ -89,18 +89,18 @@ def get_username(full: bool=True)-> str:
     """ Get login name of the user """
     return getuser() if full else getuser()[:3]
 
-def get_repo_path(customer_dir: str, repo: str='cluster-state-repo')-> Path:
-    """ Get customer's cluster-state-repo or  profile-repo directory path """
-    repo_dirpath = Path(customer_dir).expanduser()
+def get_repo_path(tenant_dir: str, repo: str='cluster-state-repo')-> Path:
+    """ Get tenant's cluster-state-repo or  profile-repo directory path """
+    repo_dirpath = Path(tenant_dir).expanduser()
 
-    # If the customer_dir is not a full path to csr or pr git repo
+    # If the tenant_dir is not a full path to csr or pr git repo
     if not repo_dirpath.is_absolute():
-        repo_dirpath = Path(f'{Path.home()}/pingcloud/customers/{customer_dir}/{repo}')
+        repo_dirpath = Path(f'{Path.home()}/pingcloud/tenants/{tenant_dir}/{repo}')
 
     if repo_dirpath.is_dir() and repo_dirpath.name in ['cluster-state-repo', 'profile-repo']:
         return repo_dirpath
 
-    secho(f"\nError: The customer Git repository '{repo}' does not exist at: {repo_dirpath}", fg='bright_red')
+    secho(f"\nError: The tenant Git repository '{repo}' does not exist at: {repo_dirpath}", fg='bright_red')
     raise Abort()
 
 def ensure_repo_fresh(repo_path: Path, branch: str | None = None, prune: bool = True) -> dict:
@@ -178,7 +178,7 @@ def create_merge_request(repo_path: Path, environment: str, message: str, debug:
     return str(result[result.find('https'):result.find('\n', result.find('https'))]).strip() if result else None
 
 def get_remote_branches(repo_path: Path)-> set[str]:
-    """ Get remote branches for a customer """
+    """ Get remote branches for a tenant """
 
     is_vpn_connected()  # Check if user is connected to VPN
 

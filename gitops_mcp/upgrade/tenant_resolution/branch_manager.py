@@ -1,4 +1,4 @@
-"""Git branch management for customer repos.
+"""Git branch management for tenant repos.
 
 IMPORTANT: This module reads files from branches WITHOUT checking them out.
 The upgrade script (03-upgrade.py) may leave uncommitted changes in the working
@@ -16,11 +16,11 @@ from git import Repo, GitCommandError
 
 log = logging.getLogger(__name__)
 
-# Default customer repos root
-DEFAULT_CUSTOMERS_ROOT = Path.home() / "pingcloud" / "customers"
+# Default tenant repos root
+DEFAULT_CUSTOMERS_ROOT = Path.home() / "pingcloud" / "tenants"
 
 # Valid environment branch names
-VALID_BRANCHES = ["dev", "test", "stage", "master", "customer-hub"]
+VALID_BRANCHES = ["dev", "test", "stage", "master", "tenant-hub"]
 
 
 def parse_version(version_str: str) -> tuple[int, ...]:
@@ -54,13 +54,13 @@ def parse_env_vars(content: str) -> dict[str, str]:
     return result
 
 
-def get_customer_paths(
-    customer: str,
-    customers_root: Path = DEFAULT_CUSTOMERS_ROOT,
+def get_tenant_paths(
+    tenant: str,
+    tenants_root: Path = DEFAULT_CUSTOMERS_ROOT,
 ) -> tuple[Path, Path]:
-    """Return (csr_path, pr_path) for a customer."""
-    csr = customers_root / customer / "cluster-state-repo"
-    pr = customers_root / customer / "profile-repo"
+    """Return (csr_path, pr_path) for a tenant."""
+    csr = tenants_root / tenant / "cluster-state-repo"
+    pr = tenants_root / tenant / "profile-repo"
     return csr, pr
 
 
@@ -403,7 +403,7 @@ def _is_upgrade_branch(branch: str, environment: str) -> bool:
     """Return True if ``branch`` is an upgrade branch for ``environment``.
 
     Matches names like ``v2.1.1-dev``, ``v2.2.0-master``, or
-    ``v2.2.0-customer-hub`` but NOT unrelated branches that happen to
+    ``v2.2.0-tenant-hub`` but NOT unrelated branches that happen to
     end with ``-dev`` (e.g., ``virtual-host-dev``).
 
     The upgrade script creates branches with the format

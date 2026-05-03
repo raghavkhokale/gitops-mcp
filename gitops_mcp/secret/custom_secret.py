@@ -44,7 +44,7 @@ class CustomSecret:
             # If sealed secret file is custom sealed secret file, then return its path by appending it to custom_resources dir
             return self.custom_resources_dir / sealed_filename
 
-        default_filename = f'sealed-{self.env.customer_dir}-{self.product}-secrets.yaml' if self.product else f'sealed-{self.env.customer_dir}-secrets.yaml'
+        default_filename = f'sealed-{self.env.tenant_dir}-{self.product}-secrets.yaml' if self.product else f'sealed-{self.env.tenant_dir}-secrets.yaml'
         sealed_filename = prompt(text='\nSealed secret filename', default=default_filename).strip()
 
         # If sealed secret file is sealed-secrets.yaml, then return its filepath else return the filepath by appending it to custom-resources dir
@@ -66,7 +66,7 @@ class CustomSecret:
         if self.sealed_yaml:
             return self.sealed_yaml['metadata']['name']
 
-        secret_name = f'{self.env.customer_dir}-{self.product}-secrets' if self.product else self.sealed_filepath.stem.replace('sealed-', 'acme-')
+        secret_name = f'{self.env.tenant_dir}-{self.product}-secrets' if self.product else self.sealed_filepath.stem.replace('sealed-', 'acme-')
         return prompt(text='Secret name', default=secret_name).strip()
 
     def _get_namespace(self)-> str:

@@ -38,7 +38,7 @@ def delete_old_secrets():
 def add_empty_secrets():
 
     if (
-        "customer-hub" not in ro.CDE
+        "tenant-hub" not in ro.CDE
     ):  # since PDS secret is the only empty secret for now
         sealed_secrets = ro.read_yaml(ro.SEALED_SECRETS_FILE)
         empty_secrets = ro.read_yaml("input/empty_secrets.yaml")

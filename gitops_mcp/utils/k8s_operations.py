@@ -107,7 +107,7 @@ def initialize(profile: str):
     # authenticate user against aws
     region = saml2login(profile)
 
-    if "customer-hub" in profile:
+    if "tenant-hub" in profile:
         environment = f'{profile.split("-")[0]}-{profile.split("-")[1]}'
     else:
         environment = profile.split("-")[0]

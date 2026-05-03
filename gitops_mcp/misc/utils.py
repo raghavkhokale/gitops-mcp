@@ -3,10 +3,10 @@ from click import echo, secho, style, Abort
 from gitops_mcp.utils.environment import Environment
 from gitops_mcp.utils.common import get_config, get_props, update_prop, existing_files
 
-def update_image_version(customer_dir: str, environment: str, product: str, new_version: str, ticket: str, dry_run: bool=False)-> None:
+def update_image_version(tenant_dir: str, environment: str, product: str, new_version: str, ticket: str, dry_run: bool=False)-> None:
     """ Update product image version in base/env_vars """
 
-    env = Environment(customer_dir=customer_dir, environment_type=environment, new_branch=ticket, dry_run=dry_run)
+    env = Environment(tenant_dir=tenant_dir, environment_type=environment, new_branch=ticket, dry_run=dry_run)
     echo(f"\nUpdating {style(product, fg='green')} image to {style(new_version, fg='green')} for {style(env, fg='green')} environment...\n")
 
     csr_mr = pr_mr = None

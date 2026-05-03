@@ -267,29 +267,29 @@ def lookup_folders(token, parent_folder_id):
     return response.json()
 
 
-def add_secret(token, customer, environment, primary_region, secrets):
+def add_secret(token, tenant, environment, primary_region, secrets):
     print(f'\nAdding {secrets["metadata"]["name"]} secrets to secrets server')
 
-    environments = ["dev", "test", "stage", "prod", "customer-hub"]
+    environments = ["dev", "test", "stage", "prod", "tenant-hub"]
     folders = lookup_folders(token, TOP_FOLDER_ID)
-    folder_names = [ob["value"] for ob in folders["records"] if customer in ob["value"]]
+    folder_names = [ob["value"] for ob in folders["records"] if tenant in ob["value"]]
 
-    if f"{customer}-{primary_region}" in folder_names:
-        customer_folder = f"{customer}-{primary_region}"
-    elif customer in folder_names:
-        customer_folder = customer
+    if f"{tenant}-{primary_region}" in folder_names:
+        tenant_folder = f"{tenant}-{primary_region}"
+    elif tenant in folder_names:
+        tenant_folder = tenant
     else:
-        customer_folder = f"{customer}-{primary_region}"
+        tenant_folder = f"{tenant}-{primary_region}"
 
-    customer_folder_id = create_folder(token, customer_folder, TOP_FOLDER_ID)
+    tenant_folder_id = create_folder(token, tenant_folder, TOP_FOLDER_ID)
 
-    folders = lookup_folders(token, customer_folder_id)
+    folders = lookup_folders(token, tenant_folder_id)
     folder_names = [ob["value"] for ob in folders["records"]]
 
     environment_folder = ""
     for folder in folder_names:
-        if environment == "customer-hub":
-            if "customer" in folder.lower() and "hub" in folder.lower():
+        if environment == "tenant-hub":
+            if "tenant" in folder.lower() and "hub" in folder.lower():
                 environment_folder = folder
         elif environment in folder.lower():
             environment_folder = folder
@@ -299,7 +299,7 @@ def add_secret(token, customer, environment, primary_region, secrets):
             f"{environments.index(environment)+1}. {environment.capitalize()}"
         )
 
-    environment_folder_id = create_folder(token, environment_folder, customer_folder_id)
+    environment_folder_id = create_folder(token, environment_folder, tenant_folder_id)
 
     server_folder_id = create_folder(
         token, secrets["metadata"]["name"], environment_folder_id

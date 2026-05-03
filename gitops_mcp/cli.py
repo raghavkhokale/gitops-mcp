@@ -139,14 +139,14 @@ def cluster():
 
 
 @cluster.command("connect")
-@click.option("-c", "--customer", required=True, help="Customer name.")
+@click.option("-c", "--tenant", required=True, help="Tenant name.")
 @click.option("-e", "--environment", required=True, help="Environment (dev/test/stage/prod).")
 @click.option("-r", "--region", default=None, help="Region (us1/eu1/...).")
-def cluster_connect_cmd(customer, environment, region):
-    """Connect to a customer cluster via Teleport."""
+def cluster_connect_cmd(tenant, environment, region):
+    """Connect to a tenant cluster via Teleport."""
     from gitops_mcp.tools.cluster import cluster_connect
 
-    _print(cluster_connect(customer, environment, region), "Cluster Connection")
+    _print(cluster_connect(tenant, environment, region), "Cluster Connection")
 
 
 @cluster.command("query")
@@ -186,60 +186,60 @@ def cluster_logs_cmd(pod, namespace, since, search, container):
 
 
 # ---------------------------------------------------------------------------
-# Customer
+# Tenant
 # ---------------------------------------------------------------------------
 
 
 @ops.group()
-def customer():
-    """Customer information and status."""
+def tenant():
+    """Tenant information and status."""
 
 
-@customer.command("info")
+@tenant.command("info")
 @click.argument("name")
-def customer_info_cmd(name):
-    """Get customer details."""
-    from gitops_mcp.tools.customer import customer_info
+def tenant_info_cmd(name):
+    """Get tenant details."""
+    from gitops_mcp.tools.tenant import tenant_info
 
-    _print(customer_info(name), f"Customer: {name}")
+    _print(tenant_info(name), f"Tenant: {name}")
 
 
-@customer.command("list")
+@tenant.command("list")
 @click.option("-r", "--region", default=None, help="Filter by region.")
-def customer_list_cmd(region):
-    """List all P1AS customers."""
-    from gitops_mcp.tools.customer import customer_list
+def tenant_list_cmd(region):
+    """List all P1AS tenants."""
+    from gitops_mcp.tools.tenant import tenant_list
 
-    _print(customer_list(region), "Customers")
+    _print(tenant_list(region), "Tenants")
 
 
-@customer.command("envs")
+@tenant.command("envs")
 @click.argument("name")
-def customer_envs_cmd(name):
-    """List environments for a customer."""
-    from gitops_mcp.tools.customer import customer_envs
+def tenant_envs_cmd(name):
+    """List environments for a tenant."""
+    from gitops_mcp.tools.tenant import tenant_envs
 
-    _print(customer_envs(name), f"Environments: {name}")
+    _print(tenant_envs(name), f"Environments: {name}")
 
 
-@customer.command("gotchas")
+@tenant.command("gotchas")
 @click.argument("name")
 @click.option("-r", "--region", default=None, help="Region filter.")
-def customer_gotchas_cmd(name, region):
-    """Get known upgrade gotchas for a customer."""
-    from gitops_mcp.tools.customer import customer_gotchas
+def tenant_gotchas_cmd(name, region):
+    """Get known upgrade gotchas for a tenant."""
+    from gitops_mcp.tools.tenant import tenant_gotchas
 
-    _print(customer_gotchas(name, region), f"Gotchas: {name}")
+    _print(tenant_gotchas(name, region), f"Gotchas: {name}")
 
 
-@customer.command("status")
-@click.option("-c", "--customer", "name", required=True, help="Customer name.")
+@tenant.command("status")
+@click.option("-c", "--tenant", "name", required=True, help="Tenant name.")
 @click.option("-e", "--environment", required=True, help="Environment.")
-def customer_status_cmd(name, environment):
+def tenant_status_cmd(name, environment):
     """Get aggregated environment status."""
-    from gitops_mcp.tools.customer import customer_status
+    from gitops_mcp.tools.tenant import tenant_status
 
-    _print(customer_status(name, environment), f"Status: {name}/{environment}")
+    _print(tenant_status(name, environment), f"Status: {name}/{environment}")
 
 
 # ---------------------------------------------------------------------------
@@ -276,7 +276,7 @@ def ssm_path_cmd(path, profile):
 @click.option("-e", "--environment", multiple=True, default=None, help="Environment(s).")
 @click.option("--profile", default=None, help="AWS profile.")
 def ssm_eks_cmd(environment, profile):
-    """Get EKS/FluxCD SSM parameters from customer-hub."""
+    """Get EKS/FluxCD SSM parameters from tenant-hub."""
     from gitops_mcp.tools.ssm import ssm_eks_parameters
 
     envs = list(environment) if environment else None
@@ -294,12 +294,12 @@ def repo():
 
 
 @repo.command("clone")
-@click.argument("customer")
-def repo_clone_cmd(customer):
-    """Clone customer repos (CSR + profile-repo)."""
+@click.argument("tenant")
+def repo_clone_cmd(tenant):
+    """Clone tenant repos (CSR + profile-repo)."""
     from gitops_mcp.tools.repo import repo_clone
 
-    _print(repo_clone(customer), f"Clone: {customer}")
+    _print(repo_clone(tenant), f"Clone: {tenant}")
 
 
 @repo.command("diff")
@@ -321,7 +321,7 @@ def repo_diff_cmd(repo_path, base_ref, head_ref):
 @click.argument("pattern")
 @click.option("--repos", multiple=True, default=None, help="Specific repo paths.")
 def repo_search_cmd(pattern, repos):
-    """Search across customer repos using git grep."""
+    """Search across tenant repos using git grep."""
     from gitops_mcp.tools.repo import repo_search
 
     paths = list(repos) if repos else None
@@ -384,23 +384,23 @@ def secret():
 
 
 @secret.command("list")
-@click.option("-c", "--customer", required=True, help="Customer name.")
+@click.option("-c", "--tenant", required=True, help="Tenant name.")
 @click.option("-e", "--environment", required=True, help="Environment.")
-def secret_list_cmd(customer, environment):
+def secret_list_cmd(tenant, environment):
     """List sealed secrets for an environment."""
     from gitops_mcp.tools.secret import secret_list
 
-    _print(secret_list(customer, environment), f"Secrets: {customer}/{environment}")
+    _print(secret_list(tenant, environment), f"Secrets: {tenant}/{environment}")
 
 
 @secret.command("reconcile")
-@click.option("-c", "--customer", required=True, help="Customer name.")
+@click.option("-c", "--tenant", required=True, help="Tenant name.")
 @click.option("-e", "--environment", required=True, help="Environment.")
-def secret_reconcile_cmd(customer, environment):
+def secret_reconcile_cmd(tenant, environment):
     """Compare sealed secrets between git and cluster."""
     from gitops_mcp.tools.secret import secret_reconcile
 
-    _print(secret_reconcile(customer, environment), f"Secret Reconcile: {customer}/{environment}")
+    _print(secret_reconcile(tenant, environment), f"Secret Reconcile: {tenant}/{environment}")
 
 
 # ---------------------------------------------------------------------------
@@ -414,13 +414,13 @@ def patch():
 
 
 @patch.command("list")
-@click.option("-c", "--customer", required=True, help="Customer name.")
+@click.option("-c", "--tenant", required=True, help="Tenant name.")
 @click.option("-e", "--environment", required=True, help="Environment.")
-def patch_list_cmd(customer, environment):
+def patch_list_cmd(tenant, environment):
     """List patches applied in an environment."""
     from gitops_mcp.tools.patch import patch_list
 
-    _print(patch_list(customer, environment), f"Patches: {customer}/{environment}")
+    _print(patch_list(tenant, environment), f"Patches: {tenant}/{environment}")
 
 
 # ---------------------------------------------------------------------------
@@ -434,24 +434,24 @@ def drift():
 
 
 @drift.command("detect")
-@click.option("-c", "--customer", required=True, help="Customer name.")
+@click.option("-c", "--tenant", required=True, help="Tenant name.")
 @click.option("-e", "--environment", required=True, help="Environment.")
-def drift_detect_cmd(customer, environment):
+def drift_detect_cmd(tenant, environment):
     """Detect configuration drift."""
     from gitops_mcp.tools.drift import drift_detect
 
-    _print(drift_detect(customer, environment), f"Drift: {customer}/{environment}")
+    _print(drift_detect(tenant, environment), f"Drift: {tenant}/{environment}")
 
 
 @drift.command("reconcile")
-@click.option("-c", "--customer", required=True, help="Customer name.")
+@click.option("-c", "--tenant", required=True, help="Tenant name.")
 @click.option("-e", "--environment", required=True, help="Environment.")
-def drift_reconcile_cmd(customer, environment):
+def drift_reconcile_cmd(tenant, environment):
     """Reconcile drift (shows plan, requires confirmation)."""
     from gitops_mcp.tools.drift import drift_reconcile
 
-    result = drift_reconcile(customer, environment)
-    _print(result, f"Reconcile Plan: {customer}/{environment}")
+    result = drift_reconcile(tenant, environment)
+    _print(result, f"Reconcile Plan: {tenant}/{environment}")
 
     if result.get("status") == "awaiting_approval":
         if click.confirm("\nApply these changes?"):
@@ -472,16 +472,16 @@ def upgrade():
 
 
 @upgrade.command("analyze")
-@click.option("-c", "--customer", required=True, help="Customer name.")
+@click.option("-c", "--tenant", required=True, help="Tenant name.")
 @click.option("-e", "--environment", required=True, help="Environment.")
 @click.option("--csr-mr", type=int, default=None, help="CSR merge request ID.")
 @click.option("--pr-mr", type=int, default=None, help="Profile-repo merge request ID.")
 @click.option("--model", default=None, help="LLM model to use.")
-def upgrade_analyze_cmd(customer, environment, csr_mr, pr_mr, model):
+def upgrade_analyze_cmd(tenant, environment, csr_mr, pr_mr, model):
     """Run upgrade compatibility analysis."""
     from gitops_mcp.tools.upgrade import upgrade_analyze
 
-    _print(upgrade_analyze(customer, environment, csr_mr, pr_mr, model), "Upgrade Analysis")
+    _print(upgrade_analyze(tenant, environment, csr_mr, pr_mr, model), "Upgrade Analysis")
 
 
 # ---------------------------------------------------------------------------

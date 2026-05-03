@@ -1,27 +1,27 @@
-"""Repo tools — clone, diff, search, changelog for customer repos."""
+"""Repo tools — clone, diff, search, changelog for tenant repos."""
 
 from __future__ import annotations
 
 from pathlib import Path
 
 # Default local clone base path
-_CUSTOMERS_DIR = Path.home() / "pingcloud" / "customers"
+_CUSTOMERS_DIR = Path.home() / "pingcloud" / "tenants"
 
 
-def repo_clone(customer: str) -> dict:
-    """Clone customer repos (cluster-state-repo + profile-repo).
+def repo_clone(tenant: str) -> dict:
+    """Clone tenant repos (cluster-state-repo + profile-repo).
 
-    Clones into ~/pingcloud/customers/{customer}/ if not already present.
+    Clones into ~/pingcloud/tenants/{tenant}/ if not already present.
     If already cloned, pulls latest changes.
     """
     try:
         from ..utils.common import run_cmd
 
-        customer_dir = _CUSTOMERS_DIR / customer
+        tenant_dir = _CUSTOMERS_DIR / tenant
         results = {}
 
         for repo_name in ("cluster-state-repo", "profile-repo"):
-            repo_path = customer_dir / repo_name
+            repo_path = tenant_dir / repo_name
 
             if repo_path.exists() and (repo_path / ".git").exists():
                 # Already cloned — pull latest
@@ -38,9 +38,9 @@ def repo_clone(customer: str) -> dict:
 
                 # Try GA URL patterns
                 url_patterns = [
-                    f"git@gitlab.corp.pingidentity.com:pingcloudpt-customers/ga-us1-{customer}/{repo_name}.git",
-                    f"git@gitlab.corp.pingidentity.com:pingcloudpt-customers/{customer}/{repo_name}.git",
-                    f"git@gitlab.corp.pingidentity.com:pingcloudpt-customers/{customer}-us1-ga/{repo_name}.git",
+                    f"git@gitlab.corp.pingidentity.com:pingcloudpt-tenants/ga-us1-{tenant}/{repo_name}.git",
+                    f"git@gitlab.corp.pingidentity.com:pingcloudpt-tenants/{tenant}/{repo_name}.git",
+                    f"git@gitlab.corp.pingidentity.com:pingcloudpt-tenants/{tenant}-us1-ga/{repo_name}.git",
                 ]
 
                 for url in url_patterns:
@@ -62,11 +62,11 @@ def repo_clone(customer: str) -> dict:
                     results[repo_name] = {
                         "status": "error",
                         "message": f"Could not clone {repo_name}. Tried URL patterns but none worked. "
-                                   "Check the customer name and ensure you have GitLab access.",
+                                   "Check the tenant name and ensure you have GitLab access.",
                         "tried_urls": url_patterns,
                     }
 
-        return {"customer": customer, "base_dir": str(customer_dir), "repos": results}
+        return {"tenant": tenant, "base_dir": str(tenant_dir), "repos": results}
     except Exception as e:
         return {"error": str(e)}
 
@@ -99,7 +99,7 @@ def repo_diff(repo_path: str, base_ref: str, head_ref: str) -> dict:
 
 
 def repo_search(pattern: str, repo_paths: list[str] | None = None) -> dict:
-    """Search for a pattern across customer repos using git grep.
+    """Search for a pattern across tenant repos using git grep.
 
     Each repo is fetched from origin before the search so results reflect the
     latest remote state. The working tree is never modified.
@@ -107,24 +107,24 @@ def repo_search(pattern: str, repo_paths: list[str] | None = None) -> dict:
     Args:
         pattern: Search pattern (regex supported)
         repo_paths: List of repo paths to search. If not provided, searches
-                    all repos under ~/pingcloud/customers/
+                    all repos under ~/pingcloud/tenants/
     """
     try:
         from pathlib import Path
         from ..utils.common import run_cmd, ensure_repo_fresh
 
         if not repo_paths:
-            # Find all git repos under customers dir
+            # Find all git repos under tenants dir
             repo_paths = []
             if _CUSTOMERS_DIR.exists():
-                for customer_dir in sorted(_CUSTOMERS_DIR.iterdir()):
-                    if customer_dir.is_dir():
-                        for repo_dir in customer_dir.iterdir():
+                for tenant_dir in sorted(_CUSTOMERS_DIR.iterdir()):
+                    if tenant_dir.is_dir():
+                        for repo_dir in tenant_dir.iterdir():
                             if repo_dir.is_dir() and (repo_dir / ".git").exists():
                                 repo_paths.append(str(repo_dir))
 
         if not repo_paths:
-            return {"error": "No repos found. Clone customer repos first with repo_clone."}
+            return {"error": "No repos found. Clone tenant repos first with repo_clone."}
 
         # Sync each repo with origin before searching
         fetch_results = []

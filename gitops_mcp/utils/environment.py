@@ -14,10 +14,10 @@ from gitops_mcp.utils.pods import Pods
 from gitops_mcp.utils.common import get_config, get_props, get_repo_path, create_merge_request, checkout_branch, get_remote_branches, get_environment_types, run_management_server_command, ensure_repo_fresh
 
 class Environment:
-    """ P1AS customer environment """
-    def __init__(self, customer_dir: str=None, environment_type: str=None, new_branch: str=None, aws_profile: AwsProfile=None, dry_run: bool=False, read_only: bool=False):
-        # If customer_dir and environment_type not provided, then aws_profile must be provided
-        self.customer_dir: str = customer_dir or aws_profile.customer_name
+    """ P1AS tenant environment """
+    def __init__(self, tenant_dir: str=None, environment_type: str=None, new_branch: str=None, aws_profile: AwsProfile=None, dry_run: bool=False, read_only: bool=False):
+        # If tenant_dir and environment_type not provided, then aws_profile must be provided
+        self.tenant_dir: str = tenant_dir or aws_profile.tenant_name
         self.environment_type: str = environment_type or aws_profile.environment_type
 
         # Create new branch if new_branch is not provided and dry_run is False
@@ -26,7 +26,7 @@ class Environment:
         self.new_branch: str = None if (dry_run or read_only) else (new_branch or f'{self.environment_type}-{getuser()}')
 
         # CSR path
-        self.csr_path: Path = get_repo_path(self.customer_dir, repo=get_config('RepoTypes', key='csr'))
+        self.csr_path: Path = get_repo_path(self.tenant_dir, repo=get_config('RepoTypes', key='csr'))
 
         # In read_only mode, NEVER touch the working tree. The legacy checkout_branch
         # does `git reset --hard origin/<env>` which silently destroys uncommitted work
@@ -61,11 +61,11 @@ class Environment:
         self.is_pgo_enabled: bool = self.base_env_vars.get('PF_PROVISIONING_ENABLED', 'false') == 'true'
         self.is_karpenter_enabled: bool = self._is_karpenter_enabled()
 
-        # Customer regions
+        # Tenant regions
         self.primary_region: str = self.base_env_vars['PRIMARY_REGION']
         self.primary_region_p1as: str = self.base_env_vars['PRIMARY_TENANT_DOMAIN'].split('.')[1].strip()
 
-        # First element would be primary region for multi-regions customer
+        # First element would be primary region for multi-regions tenant
         self.aws_regions: list[str] = self._get_aws_regions()
         self.p1as_regions: list[str] = self._get_p1as_regions()
         self.secondary_regions: list[str] = self.aws_regions[1:]
@@ -76,14 +76,14 @@ class Environment:
         self.aws_account_id_primary: str = self.aws_account_ids[self.primary_region]
 
         # AWS config profile
-        self.customer_name: str = self.base_env_vars['PRIMARY_TENANT_DOMAIN'].split('.')[0].strip()
+        self.tenant_name: str = self.base_env_vars['PRIMARY_TENANT_DOMAIN'].split('.')[0].strip()
 
-        # First element would be primary profile for multi-regions customer
-        self.profile_names: list[str] = [f'{self.environment_type}-{self.customer_name}@{p1as_region}' for p1as_region in self.p1as_regions]
+        # First element would be primary profile for multi-regions tenant
+        self.profile_names: list[str] = [f'{self.environment_type}-{self.tenant_name}@{p1as_region}' for p1as_region in self.p1as_regions]
         self.profile_name_primary: str = self.profile_names[0]
         self.profile_names_secondary: list[str] = self.profile_names[1:]
 
-        self.chub_profile_names: list[str] = [f'customer-hub-{self.customer_name}@{p1as_region}' for p1as_region in self.p1as_regions]
+        self.chub_profile_names: list[str] = [f'tenant-hub-{self.tenant_name}@{p1as_region}' for p1as_region in self.p1as_regions]
         self.chub_profile_name_primary: str = self.chub_profile_names[0]
         self.chub_profile_names_secondary: list[str] = self.chub_profile_names[1:]
 
@@ -129,17 +129,17 @@ class Environment:
 
 
     def __str__(self)-> str:
-        """ Return environment as 'Customer [environment] / US1, US2' """
-        return f"{self.customer_name.capitalize()} [{self.environment_type}] / {', '.join([r.upper() for r in self.p1as_regions])}"
+        """ Return environment as 'Tenant [environment] / US1, US2' """
+        return f"{self.tenant_name.capitalize()} [{self.environment_type}] / {', '.join([r.upper() for r in self.p1as_regions])}"
 
     def __repr__(self) -> str:
         return self.__str__()
 
     @property
     def pr_path(self)-> Path:
-        """ Customer's profile repo Path """
+        """ Tenant's profile repo Path """
         if self._pr_path is None:
-            self._pr_path = get_repo_path(self.customer_dir, repo=get_config('RepoTypes', key='pr'))
+            self._pr_path = get_repo_path(self.tenant_dir, repo=get_config('RepoTypes', key='pr'))
             self.checkout_branch(self._pr_path)
 
         return self._pr_path
@@ -201,49 +201,49 @@ class Environment:
         return self._pods
 
     @classmethod
-    def get_environment(cls, customer_dir: str=None, environment_type: str=None, jira_ticket: str=None, dry_run: bool=False)-> 'Environment':
+    def get_environment(cls, tenant_dir: str=None, environment_type: str=None, jira_ticket: str=None, dry_run: bool=False)-> 'Environment':
         """ Get environment """
-        customer_dir = Environment.get_customer_dir(customer_dir)
+        tenant_dir = Environment.get_tenant_dir(tenant_dir)
         environment_type = environment_type or Environment.get_environment_type()
         if not dry_run:
             new_branch = jira_ticket or prompt("\nJira ticket (Git new branch)", default=f'{environment_type}-{getuser()}', show_default=True).strip()
         else:
             new_branch = None
-        return cls(customer_dir=customer_dir, environment_type=environment_type, new_branch=new_branch, dry_run=dry_run)
+        return cls(tenant_dir=tenant_dir, environment_type=environment_type, new_branch=new_branch, dry_run=dry_run)
 
     @staticmethod
-    def get_valid_environments(customer_dir: Path, environment_types: set[str]=None)-> set[str]:
+    def get_valid_environments(tenant_dir: Path, environment_types: set[str]=None)-> set[str]:
         """ Get valid environments """
         environments = environment_types or get_environment_types()
         environments = set(map(lambda e: e.replace('prod', 'master'), environments))
 
-        repo_path = get_repo_path(customer_dir, repo=get_config('RepoTypes', key='csr'))
+        repo_path = get_repo_path(tenant_dir, repo=get_config('RepoTypes', key='csr'))
         remote_branches = get_remote_branches(repo_path)
         environments = environments.intersection(remote_branches)
 
         return set(map(lambda e: e.replace('master', 'prod'), environments))
 
     @staticmethod
-    def get_customer_dir(customer_dir: str=None, base_customer_dir: str="~/pingcloud/customers/")-> Path:
-        """ Get customer directory """
-        if base_customer_dir and not Path(base_customer_dir).expanduser().exists():
-            secho(f"Error: Customer directory '{base_customer_dir}' not found!", fg='bright_red')
+    def get_tenant_dir(tenant_dir: str=None, base_tenant_dir: str="~/pingcloud/tenants/")-> Path:
+        """ Get tenant directory """
+        if base_tenant_dir and not Path(base_tenant_dir).expanduser().exists():
+            secho(f"Error: Tenant directory '{base_tenant_dir}' not found!", fg='bright_red')
             raise Abort()
 
-        # If customer_dir is provided and it exists, then return it, otherwise select from ~/pingcloud/customers/
-        customer_dirs = [d.name for d in Path(base_customer_dir).expanduser().iterdir() if d.is_dir()]
-        if customer_dir and customer_dir in customer_dirs:
-            return customer_dir
+        # If tenant_dir is provided and it exists, then return it, otherwise select from ~/pingcloud/tenants/
+        tenant_dirs = [d.name for d in Path(base_tenant_dir).expanduser().iterdir() if d.is_dir()]
+        if tenant_dir and tenant_dir in tenant_dirs:
+            return tenant_dir
 
-        return iterfzf(customer_dirs, prompt="Select the customer directory: ")
+        return iterfzf(tenant_dirs, prompt="Select the tenant directory: ")
 
     @staticmethod
     def get_environment_type(exclude: str=None)-> Path:
         """ Get environment type """
-        return iterfzf(get_environment_types(exclude=exclude), prompt='Select the customer environment: ')
+        return iterfzf(get_environment_types(exclude=exclude), prompt='Select the tenant environment: ')
 
     def _get_stage(self)-> str:
-        """" Get customer stage """
+        """" Get tenant stage """
         domain = get_props(filepath=self.base_env_vars_filepath, props="PRIMARY_TENANT_DOMAIN")
         return domain.split('.')[-2].split('-')[-1] if '-' in domain.split('.')[-2] else 'ga'
 

@@ -21,8 +21,8 @@ class TestDriftReconcileApproval(unittest.TestCase):
     def test_reconcile_missing_csr_returns_error(self):
         from gitops_mcp.tools.drift import drift_reconcile
 
-        # CSR path won't exist for a fake customer
-        result = drift_reconcile("nonexistent-customer", "dev")
+        # CSR path won't exist for a fake tenant
+        result = drift_reconcile("nonexistent-tenant", "dev")
         self.assertIn("error", result)
 
     def test_reconcile_clean_environment_returns_clean(self):
@@ -30,7 +30,7 @@ class TestDriftReconcileApproval(unittest.TestCase):
 
         # Patch drift_detect to return no findings
         with patch("gitops_mcp.tools.drift.drift_detect", return_value={
-            "customer": "axa", "environment": "dev",
+            "tenant": "axa", "environment": "dev",
             "findings": [], "finding_count": 0,
             "csr_path": "/tmp/fake-csr",
         }):
@@ -41,7 +41,7 @@ class TestDriftReconcileApproval(unittest.TestCase):
         from gitops_mcp.tools.drift import drift_reconcile
 
         with patch("gitops_mcp.tools.drift.drift_detect", return_value={
-            "customer": "axa", "environment": "dev",
+            "tenant": "axa", "environment": "dev",
             "finding_count": 1,
             "csr_path": "/tmp/fake-csr",
             "findings": [{
@@ -58,7 +58,7 @@ class TestDriftReconcileApproval(unittest.TestCase):
         from gitops_mcp.tools.drift import drift_reconcile
 
         with patch("gitops_mcp.tools.drift.drift_detect", return_value={
-            "customer": "axa", "environment": "dev",
+            "tenant": "axa", "environment": "dev",
             "finding_count": 1,
             "csr_path": "/tmp/fake-csr",
             "findings": [{
@@ -81,7 +81,7 @@ class TestDriftReconcileApproval(unittest.TestCase):
         import subprocess
 
         with patch("gitops_mcp.tools.drift.drift_detect", return_value={
-            "customer": "axa", "environment": "dev",
+            "tenant": "axa", "environment": "dev",
             "finding_count": 1,
             "csr_path": "/tmp/fake-csr",
             "findings": [{
@@ -104,7 +104,7 @@ class TestDriftReconcileApproval(unittest.TestCase):
         from gitops_mcp.tools.drift import drift_reconcile
 
         with patch("gitops_mcp.tools.drift.drift_detect", return_value={
-            "customer": "axa", "environment": "dev",
+            "tenant": "axa", "environment": "dev",
             "finding_count": 1,
             "csr_path": "/tmp/fake-csr",
             "findings": [{

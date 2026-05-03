@@ -3,7 +3,7 @@ from iterfzf import iterfzf
 from click import confirm, style
 from gitops_mcp.utils.pingone import PingOne
 from gitops_mcp.utils.common import run_cmd, print_env_label, get_config
-from gitops_mcp.customer.port_forward import PortForward
+from gitops_mcp.tenant.port_forward import PortForward
 from gitops_mcp.utils.tsh_session import TshSession
 
 class KubeSession:
@@ -18,7 +18,7 @@ class KubeSession:
         # Set attributes based on the selected cluster
         self.cluster_name: str = self.cluster.get('kube_cluster_name')
         self.environment: str = self.cluster.get('environment')
-        self.customer_name: str = self.cluster.get('customer')
+        self.tenant_name: str = self.cluster.get('tenant')
         self.aws_region: str = self.cluster.get('region')
         self.p1as_region: str = get_config('RegionTypes', value=self.aws_region)
         self.stage: str = self.cluster.get('stage')
@@ -46,9 +46,9 @@ class KubeSession:
         print_env_label(self.cluster_name)
 
         # Optionally set user population
-        if confirm(f"\n💡 Set the population to {style(self.customer_name, fg='green')}?"):
+        if confirm(f"\n💡 Set the population to {style(self.tenant_name, fg='green')}?"):
             pingone = PingOne(env_name=f"GA-CAP-{self.p1as_region.upper()}")
-            pingone.update_user_population(population=self.customer_name)
+            pingone.update_user_population(population=self.tenant_name)
 
         port_forward = PortForward(service=service, local_port=local_port, namespace=namespace)
         port_forward.port_forward_to_kube_cluster(self.cluster_name)

@@ -29,8 +29,8 @@ def reconcile_artifacts():
             f"{ro.PROFILE_REPO_LOC}/profiles/{product}/artifacts/artifact-list.json"
         )
         if artifacts_old_file.exists():
-            if ro.CDE != "customer-hub" or (
-                ro.CDE == "customer-hub" and product == "pingaccess"
+            if ro.CDE != "tenant-hub" or (
+                ro.CDE == "tenant-hub" and product == "pingaccess"
             ):
                 artifacts_old_file.replace(artifacts_file)
 
@@ -49,7 +49,7 @@ def add_logging_configs():
     for i in range(len(kustomization[0]["configMapGenerator"])):
         config_map_generators.append(kustomization[0]["configMapGenerator"][i]["name"])
 
-    if "logstash-pipeline-customer" not in config_map_generators:
+    if "logstash-pipeline-tenant" not in config_map_generators:
         if os.path.exists(f"{logging_dir}/99-outputs.conf") or os.path.exists(
             f"{logging_dir}/02-filters.conf"
         ):
@@ -248,7 +248,7 @@ def sre_app_alerts():
                     ]
                 else:
                     alerts[idx]["config"]["sns"]["topic_arn"] = placeholder_val
-            elif "sns_customerhub" in value:
+            elif "sns_tenanthub" in value:
                 chub_topic_value = item["config"]["sns"]["topic_arn"]
 
                 if "PLACEHOLDER" in chub_topic_value:
@@ -324,7 +324,7 @@ def sre_app_ck():
 
                 if "PLACEHOLDER" not in topic_val:
                     SNS_SRE = True
-            elif "sns_customerhub" in value:
+            elif "sns_tenanthub" in value:
                 chub_topic_value = item["config"]["sns"]["topic_arn"]
 
                 if "PLACEHOLDER" not in chub_topic_value:

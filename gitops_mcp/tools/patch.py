@@ -1,4 +1,4 @@
-"""Patch tools — apply kustomization and custom patches to customer environments.
+"""Patch tools — apply kustomization and custom patches to tenant environments.
 
 Wraps the beops Patch class. All patch operations are destructive (modify
 kustomization.yaml or custom-patches.yaml, create MRs) and return a preview
@@ -10,8 +10,8 @@ from __future__ import annotations
 from . import _approval
 
 
-def patch_list(customer: str, environment: str) -> dict:
-    """List current patches applied in a customer environment.
+def patch_list(tenant: str, environment: str) -> dict:
+    """List current patches applied in a tenant environment.
 
     Reads custom-patches.yaml and kustomization.yaml from the env branch
     (origin/<env>) without modifying the working tree. Safe to run regardless
@@ -26,7 +26,7 @@ def patch_list(customer: str, environment: str) -> dict:
 
         # read_only=True: skip the legacy fetch+reset+checkout that would
         # otherwise destroy any uncommitted local work in the CSR.
-        env = Environment(customer, environment, read_only=True)
+        env = Environment(tenant, environment, read_only=True)
         yaml = YAML()
 
         def _read_yaml_at_env(rel_path):
@@ -69,7 +69,7 @@ def patch_list(customer: str, environment: str) -> dict:
                             kust_patches.append({"patch": entry, "type": key})
 
         return {
-            "customer": customer,
+            "tenant": tenant,
             "environment": environment,
             "branch_read": f"origin/{env.env_branch}",
             "csr_path": str(env.csr_path),
@@ -82,7 +82,7 @@ def patch_list(customer: str, environment: str) -> dict:
 
 
 def patch_kust(
-    customer: str,
+    tenant: str,
     environment: str,
     patch_file: str,
     skip_checks: list[str] | None = None,
@@ -92,7 +92,7 @@ def patch_kust(
     Returns preview for user approval — does NOT execute directly.
 
     Args:
-        customer: Customer directory name
+        tenant: Tenant directory name
         environment: Environment type (dev, test, stage, prod)
         patch_file: Patch filename or path (e.g. 'eks-hotfix-clusterautoscaler-kust-patch.yaml')
         skip_checks: List of pre-checks to skip (platform_version, argocd, pods, opensearch, all)
@@ -120,7 +120,7 @@ def patch_kust(
         patch_content = f"(patch file: {patch_file})"
 
     preview = {
-        "description": f"Apply kustomization patch '{patch_file}' to {customer}/{environment}",
+        "description": f"Apply kustomization patch '{patch_file}' to {tenant}/{environment}",
         "patch_file": patch_file,
         "actions": [
             f"Add patch entries from '{patch_file}' into base kustomization.yaml",
@@ -131,7 +131,7 @@ def patch_kust(
     }
 
     # Capture for closure
-    _customer = customer
+    _tenant = tenant
     _environment = environment
     _patch_file = patch_file
     _skip_checks = skip_checks or []
@@ -144,7 +144,7 @@ def patch_kust(
             from pathlib import Path
 
             env = Environment.get_environment(
-                customer_dir=_customer,
+                tenant_dir=_tenant,
                 environment_type=_environment,
                 dry_run=False,
             )
@@ -156,7 +156,7 @@ def patch_kust(
             return {
                 "status": "applied",
                 "patch_file": _patch_file,
-                "customer": _customer,
+                "tenant": _tenant,
                 "environment": _environment,
             }
         except Exception as e:
@@ -172,7 +172,7 @@ def patch_kust(
 
 
 def patch_custom(
-    customer: str,
+    tenant: str,
     environment: str,
     patch_file: str,
     patch_args: dict[str, str] | None = None,
@@ -185,10 +185,10 @@ def patch_custom(
     Patch.add_custom_patch raises NotImplementedError.
 
     The correct approach for any custom patch:
-      1. Use csr_read(customer, env, 'k8s-configs/base/custom-patches.yaml') to read
+      1. Use csr_read(tenant, env, 'k8s-configs/base/custom-patches.yaml') to read
          the current state.
       2. Use csr_read to read the actual shape of the resource being patched (name,
-         namespace, existing fields). Never guess from templates or cross-customer
+         namespace, existing fields). Never guess from templates or cross-tenant
          patterns.
       3. Construct the patch YAML from what you actually read + the user's intent.
       4. Write the final YAML directly via the Edit tool in a working branch from
@@ -199,7 +199,7 @@ def patch_custom(
     previously under p1as/patches/) and direct callers to the correct workflow.
 
     Args:
-        customer: Customer directory name
+        tenant: Tenant directory name
         environment: Environment type (dev, test, stage, prod)
         patch_file: MUST be an absolute path to a YAML file the caller has already
             constructed on disk (NOT a bundled template name). If a bare filename
@@ -216,7 +216,7 @@ def patch_custom(
     )
 
     preview = {
-        "description": f"Apply custom patch '{patch_file}' to {customer}/{environment}",
+        "description": f"Apply custom patch '{patch_file}' to {tenant}/{environment}",
         "patch_file": patch_file,
         "actions": [
             "Merge constructed YAML patch into custom-patches.yaml",
@@ -238,7 +238,7 @@ def patch_custom(
         )
 
     # Capture for closure
-    _customer = customer
+    _tenant = tenant
     _environment = environment
     _patch_file = patch_file
     _is_tmpl = _is_template_name
@@ -265,7 +265,7 @@ def patch_custom(
             return {
                 "status": "applied",
                 "patch_file": _patch_file,
-                "customer": _customer,
+                "tenant": _tenant,
                 "environment": _environment,
                 "note": "File existed on disk. For CSR changes, use Edit tool directly in Workflow B.",
             }

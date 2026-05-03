@@ -5,7 +5,7 @@ expected behavior, required manual steps, and version-specific
 guidance that the Copilot analysis cross-references against its
 findings.
 
-Per the tool's design, everything except the customer's cluster-state-repo
+Per the tool's design, everything except the tenant's cluster-state-repo
 and profile-repo must be sourced directly from the remote. The
 ``p1as-upgrades`` repo is cloned fresh into the per-run work directory
 (see :mod:`p1as_ai_upgrade_assistant.workspace`), and this module reads

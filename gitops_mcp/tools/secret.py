@@ -10,11 +10,11 @@ from __future__ import annotations
 from . import _approval
 
 
-def secret_list(customer: str, environment: str) -> dict:
-    """List sealed secrets for a customer environment.
+def secret_list(tenant: str, environment: str) -> dict:
+    """List sealed secrets for a tenant environment.
 
     Reads the sealed-secrets.yaml and custom-resources/ directory in the
-    customer's cluster-state-repo.
+    tenant's cluster-state-repo.
     """
     try:
         import io
@@ -25,7 +25,7 @@ def secret_list(customer: str, environment: str) -> dict:
 
         # read_only=True: skip the legacy fetch+reset+checkout that would
         # otherwise destroy any uncommitted local work in the CSR.
-        env = Environment(customer, environment, read_only=True)
+        env = Environment(tenant, environment, read_only=True)
         yaml = YAML()
         secrets = []
 
@@ -75,7 +75,7 @@ def secret_list(customer: str, environment: str) -> dict:
             pass
 
         return {
-            "customer": customer,
+            "tenant": tenant,
             "environment": environment,
             "branch_read": f"origin/{env.env_branch}",
             "csr_path": str(env.csr_path),
@@ -87,7 +87,7 @@ def secret_list(customer: str, environment: str) -> dict:
 
 
 def secret_cert_host(
-    customer: str,
+    tenant: str,
     environment: str,
     cert_path: str,
     key_path: str | None = None,
@@ -97,7 +97,7 @@ def secret_cert_host(
     Returns preview for user approval — does NOT execute directly.
 
     Args:
-        customer: Customer directory name
+        tenant: Tenant directory name
         environment: Environment type (dev, test, stage, prod)
         cert_path: Path to certificate file (PEM or PKCS12)
         key_path: Path to private key file (required for PEM certs)
@@ -133,7 +133,7 @@ def secret_cert_host(
         san_names = []
 
     preview = {
-        "description": f"Create TLS sealed secret for {customer}/{environment}",
+        "description": f"Create TLS sealed secret for {tenant}/{environment}",
         "certificate": {
             "common_name": common_name,
             "san_names": san_names,
@@ -149,7 +149,7 @@ def secret_cert_host(
     }
 
     # Capture for closure
-    _customer = customer
+    _tenant = tenant
     _environment = environment
     _cert_path = cert_path
     _key_path = key_path
@@ -161,7 +161,7 @@ def secret_cert_host(
             from ..secret.secrets import TlsSecret
 
             env = Environment.get_environment(
-                customer_dir=_customer,
+                tenant_dir=_tenant,
                 environment_type=_environment,
                 dry_run=False,
             )
@@ -169,7 +169,7 @@ def secret_cert_host(
             secret_obj.create()
             return {
                 "status": "created",
-                "customer": _customer,
+                "tenant": _tenant,
                 "environment": _environment,
                 "cert_path": _cert_path,
             }
@@ -186,7 +186,7 @@ def secret_cert_host(
 
 
 def secret_custom(
-    customer: str,
+    tenant: str,
     environment: str,
     name: str,
     data: dict[str, str],
@@ -197,7 +197,7 @@ def secret_custom(
     Returns preview for user approval — does NOT execute directly.
 
     Args:
-        customer: Customer directory name
+        tenant: Tenant directory name
         environment: Environment type (dev, test, stage, prod)
         name: Secret name
         data: Key-value pairs for the secret (e.g. {"username": "admin", "password": "..."})
@@ -215,7 +215,7 @@ def secret_custom(
         actions.append(f"Add mount patch in custom-patches.yaml for {product}")
 
     preview = {
-        "description": f"Create custom sealed secret '{name}' for {customer}/{environment}",
+        "description": f"Create custom sealed secret '{name}' for {tenant}/{environment}",
         "secret": {
             "name": name,
             "namespace": namespace,
@@ -228,7 +228,7 @@ def secret_custom(
     }
 
     # Capture for closure
-    _customer = customer
+    _tenant = tenant
     _environment = environment
     _name = name
     _data = data
@@ -241,7 +241,7 @@ def secret_custom(
             from ..secret.secrets import CustomSecret
 
             env = Environment.get_environment(
-                customer_dir=_customer,
+                tenant_dir=_tenant,
                 environment_type=_environment,
                 dry_run=False,
             )
@@ -255,7 +255,7 @@ def secret_custom(
             secret_obj.create()
             return {
                 "status": "created",
-                "customer": _customer,
+                "tenant": _tenant,
                 "environment": _environment,
                 "name": _name,
             }
@@ -271,7 +271,7 @@ def secret_custom(
     }
 
 
-def secret_reconcile(customer: str, environment: str) -> dict:
+def secret_reconcile(tenant: str, environment: str) -> dict:
     """Compare sealed secrets between git and the live cluster.
 
     Returns a report of secrets that exist in git but not in the cluster
@@ -288,7 +288,7 @@ def secret_reconcile(customer: str, environment: str) -> dict:
         cluster_secrets = set(cluster_output.strip().split()) if cluster_output.strip() else set()
 
         # Get secrets from git (sealed-secrets.yaml)
-        git_result = secret_list(customer, environment)
+        git_result = secret_list(tenant, environment)
         if "error" in git_result:
             return git_result
 
@@ -299,7 +299,7 @@ def secret_reconcile(customer: str, environment: str) -> dict:
         in_both = sorted(git_secret_names & cluster_secrets)
 
         return {
-            "customer": customer,
+            "tenant": tenant,
             "environment": environment,
             "in_sync": len(in_both),
             "only_in_git": only_in_git,

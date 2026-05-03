@@ -1,28 +1,28 @@
-""" Customer module """
+""" Tenant module """
 import click
 from iterfzf import iterfzf
-from gitops_mcp.customer.dynamodb import DynamoDB
-from gitops_mcp.customer.backend_api import BackendAPI
+from gitops_mcp.tenant.dynamodb import DynamoDB
+from gitops_mcp.tenant.backend_api import BackendAPI
 from gitops_mcp.utils.profile import AwsProfile
 from gitops_mcp.utils.aws_session import AwsSession
 from gitops_mcp.utils.tsh_session import TshSession
 from gitops_mcp.utils.environment import Environment
 from gitops_mcp.utils.pingone import PingOne
-from gitops_mcp.customer.provisioning import Provisioning
-from gitops_mcp.customer.endpoint import Endpoint
-from gitops_mcp.customer.data_classes import CustomerData, EnvironmentData
+from gitops_mcp.tenant.provisioning import Provisioning
+from gitops_mcp.tenant.endpoint import Endpoint
+from gitops_mcp.tenant.data_classes import TenantData, EnvironmentData
 from gitops_mcp.utils.common import get_config, get_environment_types
-from gitops_mcp.customer.utils import print_nat_gateway_eips, print_env_status, print_health_checks, print_aws_config, \
+from gitops_mcp.tenant.utils import print_nat_gateway_eips, print_env_status, print_health_checks, print_aws_config, \
     login_aws, login_kube, select_aws_or_kube, is_sudoers_file, ensure_pf_anchor, enable_pingone_to_p1as_sso, get_shared_services_profile
 
 
 @click.group()
-def customer():
-    """ Login and query into customer environment(s) """
+def tenant():
+    """ Login and query into tenant environment(s) """
 
 
-### Login into a P1AS customer environment via AWS profile or Kube (teleport) cluster ###
-@customer.command()
+### Login into a P1AS tenant environment via AWS profile or Kube (teleport) cluster ###
+@tenant.command()
 @click.option('-p', '--profile_name', help='Login to management server by AWS profile')
 @click.option('-c', '--cluster_name', help='Login to Kube (teleport) cluster')
 @click.option('-s', '--service', help='Connect to a service via port-forward. Use -s or -s <service_name>', is_flag=False, flag_value=True)
@@ -62,31 +62,31 @@ def login(profile_name, cluster_name, service, local_port, aws_only, kube_only, 
         click.echo("❌ No valid selection made.")
 
 
-### List all customers in a P1AS region ###
-@customer.command()
+### List all tenants in a P1AS region ###
+@tenant.command()
 @click.option('-p', '--profile', help='AWS config profile name (SharedServices only)')
 @click.option('-r', '--region', type=click.Choice(get_config('RegionTypes').keys()), help="P1AS region")
-@click.option('--to_csv', help="Export customers data to a CSV file", is_flag=True, default=False)
-def list_customers(profile, region, to_csv):
-    """ Show all customers in a P1AS region """
+@click.option('--to_csv', help="Export tenants data to a CSV file", is_flag=True, default=False)
+def list_tenants(profile, region, to_csv):
+    """ Show all tenants in a P1AS region """
 
     profile_name = profile or get_shared_services_profile(region)
     session = AwsSession(profile_name=profile_name)
-    click.echo(f"\nListing all customers in {click.style(session.profile.p1as_region.upper(), fg='green')} ...\n")
+    click.echo(f"\nListing all tenants in {click.style(session.profile.p1as_region.upper(), fg='green')} ...\n")
 
     # Fetch all items from the DynamoDB table
-    data = DynamoDB(session=session).get_customers()
-    # data = BackendAPI(session).list_customers()                       # Due to limitation in Backend API can't find out multi-regions from the response
-    CustomerData.print_table(data, session.profile.p1as_region, to_csv)
+    data = DynamoDB(session=session).get_tenants()
+    # data = BackendAPI(session).list_tenants()                       # Due to limitation in Backend API can't find out multi-regions from the response
+    TenantData.print_table(data, session.profile.p1as_region, to_csv)
 
 
-#### Show all environments for a customer in a P1AS region ###
-@customer.command()
-@click.option('-c', '--dnsname', help='Customer DNS name')
-@click.option('-r', '--region', type=click.Choice(get_config('RegionTypes').keys()), help="Customer P1AS region")
+#### Show all environments for a tenant in a P1AS region ###
+@tenant.command()
+@click.option('-c', '--dnsname', help='Tenant DNS name')
+@click.option('-r', '--region', type=click.Choice(get_config('RegionTypes').keys()), help="Tenant P1AS region")
 @click.option('--to_csv', help="Export environments data to a CSV file", is_flag=True, default=False)
 def list_envs(dnsname, region, to_csv):
-    """ Show all environment(s) for a customer in a P1AS region """
+    """ Show all environment(s) for a tenant in a P1AS region """
 
     # Validate that both dnsname and region are provided together
     if (dnsname and not region) or (region and not dnsname):
@@ -96,21 +96,21 @@ def list_envs(dnsname, region, to_csv):
     session = AwsSession(profile_name=profile_name)
     backend_api = BackendAPI(session)
 
-    # If dnsname is not provided, then fetch all customers in the region via BackendApi
+    # If dnsname is not provided, then fetch all tenants in the region via BackendApi
     if not dnsname:
-        click.secho(f"\nFetching all customers from {click.style(session.profile.p1as_region.upper(), fg='green')} ...\n")
-        customers = backend_api.get_customers()
-        dnsname = iterfzf([c.get("customer_dns_safe_name") for c in customers], prompt="Select customer: ")
+        click.secho(f"\nFetching all tenants from {click.style(session.profile.p1as_region.upper(), fg='green')} ...\n")
+        tenants = backend_api.get_tenants()
+        dnsname = iterfzf([c.get("tenant_dns_safe_name") for c in tenants], prompt="Select tenant: ")
 
     click.secho(f"\nListing environments for {click.style(dnsname, fg='green')} in {click.style(session.profile.p1as_region.upper(), fg='green')} ...\n")
     data = backend_api.get_environments(dnsname)
     EnvironmentData.print_table(data, to_csv)
 
 
-### Show NAT Gateway Egress IPs for a customer ###
-@customer.command()
-@click.option('-p', '--profile', help='AWS customer-hub profile name for customer')
-@click.option('-c', '--dnsname', help='Customer DNS name')
+### Show NAT Gateway Egress IPs for a tenant ###
+@tenant.command()
+@click.option('-p', '--profile', help='AWS tenant-hub profile name for tenant')
+@click.option('-c', '--dnsname', help='Tenant DNS name')
 @click.option('-r', '--region', help='P1AS region', type=click.Choice(get_config('RegionTypes').keys()))
 def show_eips(profile, dnsname, region):
     """ Show NAT Gateway Egress IPs """
@@ -119,65 +119,65 @@ def show_eips(profile, dnsname, region):
     if (dnsname and not region) or (region and not dnsname):
         raise click.UsageError("Options '-c, --dnsname' and '-r, --region' must be used together.")
 
-    aws_profile = AwsProfile(profile_name=profile or f'customer-hub-{dnsname}@{region}')
-    customer_profiles = AwsProfile.get_profiles(aws_profile.customer_name, p1as_regions=[aws_profile.p1as_region])
+    aws_profile = AwsProfile(profile_name=profile or f'tenant-hub-{dnsname}@{region}')
+    tenant_profiles = AwsProfile.get_profiles(aws_profile.tenant_name, p1as_regions=[aws_profile.p1as_region])
 
-    click.echo(f"\nGetting NAT Gateway EIP(s) for {click.style(f'{aws_profile.customer_name.title()} / {aws_profile.p1as_region.upper()}', fg='green')} ...\n")
-    print_nat_gateway_eips(aws_profile_names=customer_profiles)
+    click.echo(f"\nGetting NAT Gateway EIP(s) for {click.style(f'{aws_profile.tenant_name.title()} / {aws_profile.p1as_region.upper()}', fg='green')} ...\n")
+    print_nat_gateway_eips(aws_profile_names=tenant_profiles)
 
 
-### Show Route 53 health checks for a customer (from customer-hub account)###
-@customer.command()
-@click.option('-c', '--dnsname', help='Customer DNS name')
+### Show Route 53 health checks for a tenant (from tenant-hub account)###
+@tenant.command()
+@click.option('-c', '--dnsname', help='Tenant DNS name')
 @click.option('-r', '--region', help='P1AS primary region', type=click.Choice(get_config('RegionTypes').keys()))
 @click.option('-e', '--environment', help='Show provided environment only', type=click.Choice(['stage', 'prod']))
 @click.option('-p', '--product', help='Show provided product only', type=click.Choice(['pingaccess', 'pingfederate', 'pingdirectory']))
 def show_healthchecks(dnsname, region, environment, product):
-    """ Show Route 53 health checks for a customer (from customer-hub account) """
+    """ Show Route 53 health checks for a tenant (from tenant-hub account) """
 
     # Validate that both dnsname and region are provided together
     if (dnsname and not region) or (region and not dnsname):
         raise click.UsageError("Options '-c, --dnsname' and '-r, --region' must be used together.")
 
-    # If customer's chub profile name is found,  then use it directly, otherwise select from the list of customer profiles
-    profiles = AwsProfile.get_profiles(environments=['customer-hub'], dns_name=dnsname, p1as_regions=[region] if region else None)
-    customer_profile = next(iter(profiles)) if len(profiles) == 1 else iterfzf(profiles, prompt="Select customer's chub (primary) profile: ")
+    # If tenant's chub profile name is found,  then use it directly, otherwise select from the list of tenant profiles
+    profiles = AwsProfile.get_profiles(environments=['tenant-hub'], dns_name=dnsname, p1as_regions=[region] if region else None)
+    tenant_profile = next(iter(profiles)) if len(profiles) == 1 else iterfzf(profiles, prompt="Select tenant's chub (primary) profile: ")
 
-    click.echo(f"\nGetting health checks from {click.style(customer_profile, fg='green')} ...\n")
-    print_health_checks(profile_name=customer_profile, environment=environment, product=product)
+    click.echo(f"\nGetting health checks from {click.style(tenant_profile, fg='green')} ...\n")
+    print_health_checks(profile_name=tenant_profile, environment=environment, product=product)
 
 
 ### Show environment status ###
-@customer.command()
-@click.option('-c', '--customer-dir', help='Customer CSR directory name')
-@click.option('-e', '--environment', help='Customer environment', type=click.Choice(get_environment_types()))
+@tenant.command()
+@click.option('-c', '--tenant-dir', help='Tenant CSR directory name')
+@click.option('-e', '--environment', help='Tenant environment', type=click.Choice(get_environment_types()))
 @click.option('-p', '--profile', help='AWS config profile name')
-def show_env_status(customer_dir, environment, profile):
+def show_env_status(tenant_dir, environment, profile):
     """ Show environment status (Pods health, ArgoCD, OS status and more) """
 
-    print_env_status(customer_dir, environment, profile)
+    print_env_status(tenant_dir, environment, profile)
 
 
-### Show AWS config for a customer ###
-@customer.command()
-@click.option('-c', '--customer-dir', required=True, help='Customer CSR directory name')
+### Show AWS config for a tenant ###
+@tenant.command()
+@click.option('-c', '--tenant-dir', required=True, help='Tenant CSR directory name')
 @click.option('-e', '--environment', multiple=True, show_default="all environments", type=click.Choice(get_environment_types()), default=get_environment_types())
-def show_aws_config(customer_dir, environment):
-    """ Show AWS config for a customer """
+def show_aws_config(tenant_dir, environment):
+    """ Show AWS config for a tenant """
 
-    print_aws_config(customer_dir, environment)
+    print_aws_config(tenant_dir, environment)
 
 
-### Enable PingFederate Outbound Provisioning (PGO) for a customer ###
-@customer.command()
-@click.option('-c', '--customer-dir', help='Customer CSR directory name')
-@click.option('-e', '--environment', help='Customer environment', type=click.Choice(get_environment_types(exclude='customer-hub')))
+### Enable PingFederate Outbound Provisioning (PGO) for a tenant ###
+@tenant.command()
+@click.option('-c', '--tenant-dir', help='Tenant CSR directory name')
+@click.option('-e', '--environment', help='Tenant environment', type=click.Choice(get_environment_types(exclude='tenant-hub')))
 @click.option('-t', '--ticket', help='Jira ticket number')
 @click.option('--dry-run', default=False, show_default=True, is_flag=True, help="Dry run (Skip merge request)")
-def enable_pgo(customer_dir, environment, ticket, dry_run):
+def enable_pgo(tenant_dir, environment, ticket, dry_run):
     """ Enable PingFederate Outbound Provisioning (PGO) """
 
-    env = Environment.get_environment(customer_dir, environment, ticket, dry_run)
+    env = Environment.get_environment(tenant_dir, environment, ticket, dry_run)
     Provisioning(env).enable()
 
     # If dry_run is True, then don't create merge requests
@@ -190,17 +190,17 @@ def enable_pgo(customer_dir, environment, ticket, dry_run):
 
 
 ### Enable global/external endpoint for PingDirectory, PingDataSync, PingDataSync, PingFederate, PingAccess, PingAccess-WAS ###
-@customer.command()
-@click.option('-c', '--customer-dir', help='Customer CSR directory name')
-@click.option('-e', '--environment', help='Customer environment', type=click.Choice(get_environment_types()))
+@tenant.command()
+@click.option('-c', '--tenant-dir', help='Tenant CSR directory name')
+@click.option('-e', '--environment', help='Tenant environment', type=click.Choice(get_environment_types()))
 @click.option('-p', '--product', type=click.Choice(Endpoint.PRODUCTS), help='Endpoint products')
 @click.option('-n', '--endpoint-type', type=click.Choice(Endpoint.ENDPOINT_TYPES), help='Pingdirectory endpoint type')
 @click.option('-t', '--ticket', help='Jira ticket number')
 @click.option('--dry-run', default=False, show_default=True, is_flag=True, help="Dry run (Skip merge request)")
-def enable_endpoint(customer_dir, environment, product, endpoint_type, ticket, dry_run):
+def enable_endpoint(tenant_dir, environment, product, endpoint_type, ticket, dry_run):
     """ Enable external endpoint for PingDirectory, PingDataSync, PingFederate, PingAccess, PingAccess-WAS """
 
-    env = Environment.get_environment(customer_dir, environment, ticket, dry_run)
+    env = Environment.get_environment(tenant_dir, environment, ticket, dry_run)
     endpoint = Endpoint(env, product, endpoint_type)
     endpoint.enable_endpoint()
 
@@ -212,14 +212,14 @@ def enable_endpoint(customer_dir, environment, product, endpoint_type, ticket, d
 
 
 ### Enable SSO from PingOne to P1AS ###
-@customer.command()
-@click.option('-c', '--customer-dir', help='Customer CSR directory name')
+@tenant.command()
+@click.option('-c', '--tenant-dir', help='Tenant CSR directory name')
 @click.option('-t', '--ticket', help='Jira ticket number')
 @click.option('--dry-run', default=False, show_default=True, is_flag=True, help="Dry run (Skip merge request)")
-def enable_sso(customer_dir, ticket, dry_run):
+def enable_sso(tenant_dir, ticket, dry_run):
     """ Enable SSO from PingOne to P1AS """
 
-    env = Environment.get_environment(customer_dir=customer_dir, environment_type='customer-hub', jira_ticket=ticket, dry_run=dry_run)
+    env = Environment.get_environment(tenant_dir=tenant_dir, environment_type='tenant-hub', jira_ticket=ticket, dry_run=dry_run)
     enable_pingone_to_p1as_sso(env)
 
     if dry_run:
@@ -231,7 +231,7 @@ def enable_sso(customer_dir, ticket, dry_run):
 
 
 ### Set user population in PingOne ###
-@customer.command()
+@tenant.command()
 @click.option('-u', '--username', help='PingOne username (e.g Firstname.Lastname_ga_us1_user)')
 @click.option('-e', '--environment', help='PingOne environment', type=click.Choice(PingOne.env_names))
 def set_population(username, environment):

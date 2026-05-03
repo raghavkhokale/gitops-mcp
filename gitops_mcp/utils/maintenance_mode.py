@@ -98,7 +98,7 @@ def toggle_maintenance_mode(action: str, namespace: str = "ingress-nginx-public"
 
             logging.info(f"Maintenance mode successfully {new_state}.")
 
-        if "customer-hub" not in ro.CDE:
+        if "tenant-hub" not in ro.CDE:
             # Verify PingFederate Admin behavior after toggle
             verify_maintenance_url(expect_403=(action == "enable"))
     else:
