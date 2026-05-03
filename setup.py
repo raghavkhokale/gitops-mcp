@@ -21,6 +21,7 @@ setup(
         "rich",
         "questionary",
         "mcp",
+        "pydantic>=2",
         "gitpython",
         "boto3==1.38.43",
         "botocore==1.38.46",

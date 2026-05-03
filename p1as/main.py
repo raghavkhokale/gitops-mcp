@@ -9,6 +9,7 @@ from p1as.artifact.commands import artifact
 from p1as.patch.commands import patch
 from p1as.misc.commands import misc
 from p1as.customer.commands import customer
+from p1as.config.cli import config_cli
 
 
 @click.group(context_settings=dict(help_option_names=['-h', '--help']))
@@ -23,6 +24,7 @@ cli.add_command(artifact)
 cli.add_command(patch)
 cli.add_command(misc)
 cli.add_command(customer)
+cli.add_command(config_cli)
 
 
 # --- New commands ---

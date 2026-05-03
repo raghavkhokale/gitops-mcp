@@ -1,0 +1,72 @@
+# P1AS-flavored config — reproduces the original org's settings.
+# Used as a regression fixture: anything that was wired through hardcoded
+# constants pre-refactor must be representable here.
+org:
+  name: PingIdentity
+  product_prefix: p1as
+
+git_host:
+  provider: gitlab
+  base_url: https://gitlab.corp.pingidentity.com
+  config_repo:
+    org_or_group: pingcloudpt-customers
+    name_pattern: "ga-{primary_region}-{tenant}/cluster-state-repo"
+    fallbacks:
+      - "{tenant}/cluster-state-repo"
+      - "{tenant}-{primary_region}-ga/cluster-state-repo"
+      - "field-{primary_region}-{tenant}/cluster-state-repo"
+  profile_repo:
+    enabled: true
+    host: profiles.devops.ping.cloud
+    name_pattern: "{tenant}"
+  branch_map:
+    dev: dev
+    test: test
+    stage: stage
+    prod: master
+    customer-hub: customer-hub
+  protected_branches:
+    - dev
+    - test
+    - stage
+    - master
+    - customer-hub
+    - main
+
+cd_system:
+  provider: argocd
+
+identity:
+  provider: teleport
+  proxy_host: teleport.auth.forgeblocks.com
+  auth_method: sso
+
+knowledge:
+  tickets:
+    provider: jira
+    instances:
+      - name: dev
+        base_url: https://pingidentity.atlassian.net
+        projects: [PDO]
+      - name: support
+        base_url: https://pingidentitycollab.atlassian.net
+        projects: [P1ASSD]
+  docs:
+    provider: confluence
+    base_url: https://pingidentity.atlassian.net/wiki
+    space_keys: [ST]
+
+artifacts:
+  provider: s3
+  buckets:
+    primary: csg-beluga
+    binary: pingbinarybucket
+
+cluster_access:
+  workspace_root: ~/pingcloud/customers
+  disabled_categories: [cluster]
+
+logging:
+  product_loggers:
+    - com.pingidentity
+    - com.pingidentity.appserver.jetty.PingFederateInit

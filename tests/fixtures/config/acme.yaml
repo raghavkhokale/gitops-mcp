@@ -1,0 +1,35 @@
+# Fresh-OSS example — minimal config for a small org running on GitHub
+# with no enterprise SSO, no Atlassian, no S3. Demonstrates how few keys
+# are actually required to get a working setup.
+org:
+  name: AcmeCorp
+  product_prefix: platform
+
+git_host:
+  provider: github
+  base_url: https://github.com
+  config_repo:
+    org_or_group: acme-platform
+    name_pattern: "{tenant}-config"
+  branch_map:
+    dev: dev
+    prod: main
+
+cd_system:
+  provider: flux
+
+identity:
+  provider: none
+
+knowledge:
+  tickets:
+    provider: github_issues
+    instances:
+      - name: default
+        base_url: https://github.com/acme-platform/issues
+  docs:
+    provider: markdown
+    local_root: ./docs/runbooks
+
+cluster_access:
+  workspace_root: ~/acme/tenants
