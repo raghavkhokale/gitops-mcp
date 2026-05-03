@@ -95,7 +95,7 @@ def get_repo_path(tenant_dir: str, repo: str='config-repo')-> Path:
 
     # If the tenant_dir is not a full path to csr or pr git repo
     if not repo_dirpath.is_absolute():
-        repo_dirpath = Path(f'{Path.home()}/pingcloud/tenants/{tenant_dir}/{repo}')
+        repo_dirpath = Path(f'{Path.home()}/gitops/tenants/{tenant_dir}/{repo}')
 
     if repo_dirpath.is_dir() and repo_dirpath.name in ['config-repo', 'profile-repo']:
         return repo_dirpath

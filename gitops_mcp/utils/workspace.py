@@ -17,7 +17,7 @@ from dataclasses import dataclass
 from pathlib import Path
 
 log = logging.getLogger(__name__)
-LOCAL_CUSTOMERS_ROOT = Path.home() / "pingcloud" / "tenants"
+LOCAL_CUSTOMERS_ROOT = Path.home() / "gitops" / "tenants"
 
 # No persistent cache — repos are cloned into a temp directory per run
 # and cleaned up afterwards.

@@ -60,7 +60,7 @@ class _Progress:
 
 log = logging.getLogger(__name__)
 
-_DEFAULT_WORKSPACE = Path.home() / "pingcloud"
+_DEFAULT_WORKSPACE = Path.home() / "gitops"
 
 
 @dataclass

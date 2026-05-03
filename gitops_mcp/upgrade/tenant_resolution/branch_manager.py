@@ -17,7 +17,7 @@ from git import Repo, GitCommandError
 log = logging.getLogger(__name__)
 
 # Default tenant repos root
-DEFAULT_CUSTOMERS_ROOT = Path.home() / "pingcloud" / "tenants"
+DEFAULT_CUSTOMERS_ROOT = Path.home() / "gitops" / "tenants"
 
 # Valid environment branch names
 VALID_BRANCHES = ["dev", "test", "stage", "master", "tenant-hub"]

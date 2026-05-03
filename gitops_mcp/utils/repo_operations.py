@@ -104,9 +104,9 @@ def initialize(
     PREFIX = "post" if "post" in Path(sys.argv[0]).name else "pre"
 
     CLUSTER_STATE_REPO_LOC = (
-        Path.home() / f"pingcloud/tenants/{CUSTOMER}/config-repo"
+        Path.home() / f"gitops/tenants/{CUSTOMER}/config-repo"
     )
-    PROFILE_REPO_LOC = Path.home() / f"pingcloud/tenants/{CUSTOMER}/profile-repo"
+    PROFILE_REPO_LOC = Path.home() / f"gitops/tenants/{CUSTOMER}/profile-repo"
 
     SECRET_SERVER_BYPASS = getattr(args, "secret_server_bypass", False)
     DRY_RUN = getattr(args, "dry_run", False)
@@ -228,7 +228,7 @@ def argument_parser():
     parser.add_argument(
         "-c",
         "--tenant",
-        help="Tenant CSR, PR repos parent dir name (e.g vizio) in ~/pingcloud/tenants/",
+        help="Tenant CSR, PR repos parent dir name (e.g vizio) in ~/gitops/tenants/",
         required=True,
     )
     parser.add_argument(

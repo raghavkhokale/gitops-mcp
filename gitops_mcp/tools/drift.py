@@ -16,11 +16,11 @@ from . import _approval
 
 
 def _csr_path(tenant: str) -> Path:
-    return Path.home() / "pingcloud" / "tenants" / tenant / "config-repo"
+    return Path.home() / "gitops" / "tenants" / tenant / "config-repo"
 
 
 def _profile_path(tenant: str) -> Path:
-    return Path.home() / "pingcloud" / "tenants" / tenant / "profile-repo"
+    return Path.home() / "gitops" / "tenants" / tenant / "profile-repo"
 
 
 def drift_detect(tenant: str, environment: str) -> dict:
@@ -250,8 +250,8 @@ def drift_reconcile(tenant: str, environment: str, dry_run: bool = True) -> dict
             "summary": f"{succeeded} succeeded, {skipped} skipped, {failed} failed",
             "results": results,
             "next_steps": [
-                f"cd ~/pingcloud/tenants/{_tenant}/config-repo && git diff",
-                f"cd ~/pingcloud/tenants/{_tenant}/profile-repo && git diff",
+                f"cd ~/gitops/tenants/{_tenant}/config-repo && git diff",
+                f"cd ~/gitops/tenants/{_tenant}/profile-repo && git diff",
                 "Review changes, then commit and push via merge request.",
             ],
         }

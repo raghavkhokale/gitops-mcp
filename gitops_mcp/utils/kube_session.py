@@ -1,7 +1,10 @@
 """ Kube session management for gitops-mcp clusters. """
 from iterfzf import iterfzf
 from click import confirm, style
-from gitops_mcp.utils.pingone import SSO
+try:
+    from gitops_mcp.utils.pingone import SSO  # noqa: F401  P1AS-specific; see examples/p1as/utils/pingone.py
+except ImportError:
+    SSO = None  # type: ignore[assignment]
 from gitops_mcp.utils.common import run_cmd, print_env_label, get_config
 from gitops_mcp.tenant.port_forward import PortForward
 from gitops_mcp.utils.tsh_session import TshSession
@@ -48,7 +51,7 @@ class KubeSession:
         # Optionally set user population
         if confirm(f"\n💡 Set the population to {style(self.tenant_name, fg='green')}?"):
             pingone = SSO(env_name=f"GA-CAP-{self.region_code.upper()}")
-            pingone.update_user_population(population=self.tenant_name)
+            sso.update_user_population(population=self.tenant_name)
 
         port_forward = PortForward(service=service, local_port=local_port, namespace=namespace)
         port_forward.port_forward_to_kube_cluster(self.cluster_name)

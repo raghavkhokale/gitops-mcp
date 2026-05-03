@@ -8,7 +8,10 @@ from botocore.config import Config
 from click import style, secho, confirm, Abort
 from gitops_mcp.utils.common import run_cmd, run_management_server_command, get_config, get_environment_types, print_env_label, PORT_FWD_CMD, START_SESSION_CMD
 from gitops_mcp.utils.profile import AwsProfile
-from gitops_mcp.utils.pingone import SSO
+try:
+    from gitops_mcp.utils.pingone import SSO  # noqa: F401  P1AS-specific; see examples/p1as/utils/pingone.py
+except ImportError:
+    SSO = None  # type: ignore[assignment]
 from gitops_mcp.tenant.port_forward import PortForward
 
 class AwsSession:
@@ -139,7 +142,7 @@ class AwsSession:
         # Optionally set user population
         if confirm(f"\n💡 Set the population to {style(self.profile.tenant_name, fg='green')}?"):
             pingone = SSO(env_name=f"GA-CAP-{self.profile.region_code.upper()}")
-            pingone.update_user_population(population=self.profile.tenant_name)
+            sso.update_user_population(population=self.profile.tenant_name)
 
         port_forward = PortForward(service, local_port, debug=self.debug)
         port_forward.port_forward_to_management_server(self.profile.profile_name, self.management_server_id)

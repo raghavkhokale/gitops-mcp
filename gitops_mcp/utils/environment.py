@@ -227,13 +227,13 @@ class Environment:
         return set(map(lambda e: e.replace('master', 'prod'), environments))
 
     @staticmethod
-    def get_tenant_dir(tenant_dir: str=None, base_tenant_dir: str="~/pingcloud/tenants/")-> Path:
+    def get_tenant_dir(tenant_dir: str=None, base_tenant_dir: str="~/gitops/tenants/")-> Path:
         """ Get tenant directory """
         if base_tenant_dir and not Path(base_tenant_dir).expanduser().exists():
             secho(f"Error: Tenant directory '{base_tenant_dir}' not found!", fg='bright_red')
             raise Abort()
 
-        # If tenant_dir is provided and it exists, then return it, otherwise select from ~/pingcloud/tenants/
+        # If tenant_dir is provided and it exists, then return it, otherwise select from ~/gitops/tenants/
         tenant_dirs = [d.name for d in Path(base_tenant_dir).expanduser().iterdir() if d.is_dir()]
         if tenant_dir and tenant_dir in tenant_dirs:
             return tenant_dir

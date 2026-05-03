@@ -423,7 +423,7 @@ def drift_reconcile_confirm(execution_id: str) -> str:
 @mcp.tool()
 @log_tool_call
 def repo_clone(tenant: str) -> str:
-    """Clone tenant repos (config-repo + profile-repo) to ~/pingcloud/tenants/.
+    """Clone tenant repos (config-repo + profile-repo) to ~/gitops/tenants/.
     If already cloned, pulls latest changes."""
     from .tools.repo import repo_clone as _repo_clone
 
@@ -553,7 +553,7 @@ def repo_diff(repo_path: str, base_ref: str, head_ref: str) -> str:
 @log_tool_call
 def repo_search(pattern: str, repo_paths: list[str] | None = None) -> str:
     """Search for a pattern across tenant repos using git grep.
-    If no repo_paths given, searches all repos under ~/pingcloud/tenants/."""
+    If no repo_paths given, searches all repos under ~/gitops/tenants/."""
     from .tools.repo import repo_search as _repo_search
 
     return json.dumps(_repo_search(pattern, repo_paths))

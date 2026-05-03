@@ -5,13 +5,13 @@ from __future__ import annotations
 from pathlib import Path
 
 # Default local clone base path
-_CUSTOMERS_DIR = Path.home() / "pingcloud" / "tenants"
+_CUSTOMERS_DIR = Path.home() / "gitops" / "tenants"
 
 
 def repo_clone(tenant: str) -> dict:
     """Clone tenant repos (config-repo + profile-repo).
 
-    Clones into ~/pingcloud/tenants/{tenant}/ if not already present.
+    Clones into ~/gitops/tenants/{tenant}/ if not already present.
     If already cloned, pulls latest changes.
     """
     try:
@@ -107,7 +107,7 @@ def repo_search(pattern: str, repo_paths: list[str] | None = None) -> dict:
     Args:
         pattern: Search pattern (regex supported)
         repo_paths: List of repo paths to search. If not provided, searches
-                    all repos under ~/pingcloud/tenants/
+                    all repos under ~/gitops/tenants/
     """
     try:
         from pathlib import Path
