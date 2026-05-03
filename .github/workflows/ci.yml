@@ -60,7 +60,7 @@ jobs:
         with:
           python-version: "3.12"
           cache: pip
-      - run: pip install -e .
+      - run: pip install -e ".[dev]"
       - name: Render acme fixture and assert no brand leaks
         run: |
           mkdir -p /tmp/render-acme
@@ -69,4 +69,5 @@ jobs:
           test -f /tmp/render-acme/claude-workflow-b.md
           test -f /tmp/render-acme/.mcp.json
           test -f /tmp/render-acme/gitops.yaml
-          ! grep -rEi 'pingidentity|forgeblocks|deloitte' /tmp/render-acme/
+      - name: Brand-leak check delegates to the e2e test (forbidden-token list lives there)
+        run: pytest tests/e2e/test_fresh_install.py::test_acme_scaffold_has_zero_brand_leaks -q

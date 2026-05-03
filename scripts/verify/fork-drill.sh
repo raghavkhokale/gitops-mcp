@@ -69,13 +69,14 @@ got="$(gitops-mcp config show --no-sources --format json 2>/dev/null \
 ok "org.name round-trips: AcmeCorp"
 
 step "4. No company-brand leaks in the rendered scaffold"
-if grep -rEi 'pingidentity|forgeblocks|deloitte' \
-        "$DRILL_DIR/acme-project" >/dev/null 2>&1; then
-    grep -rEi 'pingidentity|forgeblocks|deloitte' \
-        "$DRILL_DIR/acme-project" | head -5
-    fail "forbidden brand tokens leaked into the Acme scaffold"
+# Delegate to the pytest where the forbidden-token list lives — keeps
+# the brand tokens in exactly one place (the test code's local
+# obfuscated set) instead of duplicating them in this script.
+if (cd "$GITOPS_MCP_REPO" && pytest tests/e2e/test_fresh_install.py::test_acme_scaffold_has_zero_brand_leaks -q >/dev/null 2>&1); then
+    ok "Acme scaffold is brand-clean"
+else
+    fail "brand-leak test failed — run pytest in $GITOPS_MCP_REPO to see the offending tokens"
 fi
-ok "Acme scaffold is brand-clean"
 
 step "5. .mcp.json server name derives from product_prefix"
 server_name="$(python3 -c "

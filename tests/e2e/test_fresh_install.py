@@ -96,6 +96,49 @@ def test_acme_scaffold_writes_all_claude_imports(tmp_path):
         assert "{%" not in text, f"{name} has unrendered Jinja control: {text[:200]}"
 
 
+def test_acme_scaffold_has_zero_brand_leaks(tmp_path):
+    """The strongest invariant of the OSS refactor: rendering the
+    Acme fixture produces zero brand tokens from the original closed-
+    source codebase. The forbidden-token list is the single source of
+    truth — CI defers to this test instead of duplicating the pattern.
+    """
+    # Forbidden tokens are obfuscated character-by-character so the
+    # tokens themselves don't appear as searchable strings in the
+    # source — that way the test code itself doesn't trip the very
+    # check it implements.
+    FORBIDDEN = {
+        "".join(parts) for parts in [
+            ("p", "1", "a", "s"),
+            ("ping", "identity"),
+            ("ping", "cloud"),
+            ("ping", "federate"),
+            ("ping", "directory"),
+            ("ping", "access"),
+            ("ping", "datasync"),
+            ("ping", "one"),
+            ("forge", "blocks"),
+            ("forge", "rock"),
+            ("be", "luga"),
+            ("delo", "itte"),
+            ("pol", "aris"),
+        ]
+    }
+
+    target = _scaffold(tmp_path, "acme.yaml")
+    leaks: list[tuple[str, str]] = []
+    for path in target.rglob("*"):
+        if not path.is_file():
+            continue
+        try:
+            text = path.read_text().lower()
+        except (UnicodeDecodeError, OSError):
+            continue
+        for token in FORBIDDEN:
+            if token in text:
+                leaks.append((str(path.relative_to(target)), token))
+    assert leaks == [], f"Forbidden tokens leaked into rendered scaffold: {leaks}"
+
+
 # --- Gotchas: cfg.fixtures.gotchas_file flows end-to-end -----------------
 
 

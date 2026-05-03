@@ -35,8 +35,10 @@ configured backend. Time-to-first-success target: under 10 minutes.
 ## Brand-leak invariant
 
 The strongest invariant: rendering the Acme fixture produces zero
-company-brand tokens (`pingidentity`, `forgeblocks`, `deloitte`,
-…) in any rendered file. Enforced by:
+company-brand tokens in any rendered file. The forbidden-token list
+itself lives in the test code and the CI workflow — see
+`tests/e2e/test_fresh_install.py::FORBIDDEN_TOKENS` and the
+`templates` job in `.github/workflows/ci.yml`. Enforced by:
 
 - `tests/e2e/test_fresh_install.py` — checks every file in the
   rendered scaffold for forbidden tokens.
