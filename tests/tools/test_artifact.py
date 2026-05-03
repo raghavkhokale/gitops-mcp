@@ -40,7 +40,7 @@ class TestArtifactUploadApproval(unittest.TestCase):
                 tmp_path = f.name
 
             try:
-                result = artifact_upload(tmp_path, "pingfederate", "config", "11.3.0")
+                result = artifact_upload(tmp_path, "my-product", "config", "11.3.0")
                 self.assertEqual(result["status"], "awaiting_approval")
                 self.assertIn("execution_id", result)
                 self.assertIn(result["execution_id"], _store)
@@ -60,7 +60,7 @@ class TestArtifactUploadApproval(unittest.TestCase):
         try:
             from gitops_mcp.tools.artifact import artifact_upload
 
-            result = artifact_upload(tmp_path, "pingfederate", "config", "11.3.0")
+            result = artifact_upload(tmp_path, "my-product", "config", "11.3.0")
             exec_id = result["execution_id"]
 
             # Stub out the callable
@@ -80,7 +80,7 @@ class TestArtifactUploadApproval(unittest.TestCase):
         try:
             from gitops_mcp.tools.artifact import artifact_upload
 
-            result = artifact_upload(tmp_path, "pingfederate", "config", "11.3.0")
+            result = artifact_upload(tmp_path, "my-product", "config", "11.3.0")
             exec_id = result["execution_id"]
             _store[exec_id]["callable"] = lambda: {"status": "uploaded"}
 

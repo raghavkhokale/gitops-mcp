@@ -24,15 +24,15 @@ LOCAL_CUSTOMERS_ROOT = Path.home() / "gitops" / "tenants"
 
 GITLAB_CORP = "<git-host>"
 PROFILE_REPO_HOSTS = [
-    "profiles.devops.ping.cloud",       # GA
-    "profiles.devops-qa.ping.cloud",    # QA
+    "<profile-repo-host>",       # GA
+    "<profile-repo-host-qa>",    # QA
 ]
 
 # Repos the tool needs for its own operation (not discoverable from CSR alone)
 ALWAYS_NEEDED: list[tuple[str, str]] = [
     (
         "upgrades-repo",
-        f"ssh://git@{GITLAB_CORP}/ping-cloud-private-tenant/upgrades-repo.git",
+        f"ssh://git@{GITLAB_CORP}/<config-repo-org>/upgrades-repo.git",
     ),
 ]
 
@@ -155,7 +155,7 @@ def discover_referenced_repos(
             if "github.com/<your-org>/" in ssh_url:
                 repo_name = _repo_name_from_url(ssh_url)
                 ssh_url = (
-                    f"ssh://git@{GITLAB_CORP}/ping-cloud-private-tenant/"
+                    f"ssh://git@{GITLAB_CORP}/<config-repo-org>/"
                     f"{repo_name}.git"
                 )
             discovered[ssh_url] = _repo_name_from_url(ssh_url)
@@ -212,7 +212,7 @@ def ensure_repo(spec: RepoSpec, status_callback=None) -> bool:
     if "github.com/<your-org>/" in spec.remote_url:
         repo_name = _repo_name_from_url(spec.remote_url)
         gitlab_mirror = (
-            f"ssh://git@{GITLAB_CORP}/ping-cloud-private-tenant/"
+            f"ssh://git@{GITLAB_CORP}/<config-repo-org>/"
             f"{repo_name}.git"
         )
         urls_to_try.insert(0, gitlab_mirror)

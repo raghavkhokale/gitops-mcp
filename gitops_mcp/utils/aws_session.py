@@ -98,7 +98,7 @@ class AwsSession:
 
         # Tenant environment domain
         response = self.client('route53').list_hosted_zones_by_name()
-        domain = [zone['Name'] for zone in response['HostedZones'] if zone['Name'].endswith('ping.cloud.')][0]
+        domain = [zone['Name'] for zone in response['HostedZones'] if zone['Name'].endswith('<your-domain>.')][0]
 
         # Validate tenant-hub environment account
         if self.profile.environment_type == 'tenant-hub' and self.profile.tenant_name in domain:
@@ -139,20 +139,12 @@ class AwsSession:
         port_forward.port_forward_to_management_server(self.profile.profile_name, self.management_server_id)
 
     def port_forward_to_loadbalancer_proxy(self, service: str=None, local_port: int=8080) -> None:
-        """ Port_forward to the load balancer for a service via SSM session manager. """
-
-        # Setup port forwarding for pawas or ldap
-        if service in ['pawas', 'ldap']:
-            try:
-                html = run_management_server_command(self.profile.profile_name, self.management_server_id, cmd_or_script="curl -sS localhost")
-                pattern = r'ingress-nginx-private.+?443\s=&gt;\s(\d+)' if service == 'pawas' else r'pingdirectory-admin.+?636\s=&gt;\s(\d+)'
-                port = search(pattern, html, DOTALL).group(1)
-                cmd = PORT_FWD_CMD.format(profile_name=self.profile.profile_name, instance_id=self.management_server_id, local_port=port, remote_port=port)
-            except Exception as err:
-                secho(f"Error: {err}", fg='red')
-                raise Abort() from err
-        else:
-            cmd = PORT_FWD_CMD.format(profile_name=self.profile.profile_name, instance_id=self.management_server_id, local_port=local_port, remote_port=80)
-
+        """ Port-forward to the load balancer via SSM session manager. """
+        cmd = PORT_FWD_CMD.format(
+            profile_name=self.profile.profile_name,
+            instance_id=self.management_server_id,
+            local_port=local_port,
+            remote_port=80,
+        )
         print_env_label(self.profile.profile_name, self.account_id)
         run_cmd(command=cmd, shell=True, debug=self.debug)

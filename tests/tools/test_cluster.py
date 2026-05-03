@@ -21,32 +21,32 @@ class TestClusterExecRegistersApproval(unittest.TestCase):
     def test_cluster_exec_returns_awaiting_approval(self):
         from gitops_mcp.tools.cluster import cluster_exec
 
-        result = cluster_exec("kubectl delete pod foo -n ping-cloud", "Remove stuck pod")
+        result = cluster_exec("kubectl delete pod foo -n <namespace>", "Remove stuck pod")
         self.assertEqual(result["status"], "awaiting_approval")
 
     def test_cluster_exec_returns_execution_id(self):
         from gitops_mcp.tools.cluster import cluster_exec
 
-        result = cluster_exec("kubectl delete pod foo -n ping-cloud", "Remove stuck pod")
+        result = cluster_exec("kubectl delete pod foo -n <namespace>", "Remove stuck pod")
         self.assertIn("execution_id", result)
 
     def test_cluster_exec_stores_in_approval(self):
         from gitops_mcp.tools.cluster import cluster_exec
 
-        result = cluster_exec("kubectl delete pod foo -n ping-cloud", "Remove stuck pod")
+        result = cluster_exec("kubectl delete pod foo -n <namespace>", "Remove stuck pod")
         exec_id = result["execution_id"]
         self.assertIn(exec_id, _store)
 
     def test_cluster_exec_rejects_read_only_commands(self):
         from gitops_mcp.tools.cluster import cluster_exec
 
-        result = cluster_exec("kubectl get pods -n ping-cloud", "List pods")
+        result = cluster_exec("kubectl get pods -n <namespace>", "List pods")
         self.assertIn("error", result)
 
     def test_cluster_exec_rejects_blocked_patterns(self):
         from gitops_mcp.tools.cluster import cluster_exec
 
-        result = cluster_exec("kubectl delete namespace ping-cloud", "Delete namespace")
+        result = cluster_exec("kubectl delete namespace <namespace>", "Delete namespace")
         self.assertEqual(result["status"], "blocked")
 
     def test_cluster_exec_rejects_empty_command(self):
@@ -71,7 +71,7 @@ class TestClusterExecConfirmWiresApproval(unittest.TestCase):
     def test_confirm_executes_command(self, mock_run):
         from gitops_mcp.tools.cluster import cluster_exec, cluster_exec_confirm
 
-        result = cluster_exec("kubectl delete pod foo -n ping-cloud", "Remove stuck pod")
+        result = cluster_exec("kubectl delete pod foo -n <namespace>", "Remove stuck pod")
         exec_id = result["execution_id"]
 
         confirm = cluster_exec_confirm(exec_id)
@@ -88,7 +88,7 @@ class TestClusterExecConfirmWiresApproval(unittest.TestCase):
     def test_confirm_removes_from_store(self, mock_run):
         from gitops_mcp.tools.cluster import cluster_exec, cluster_exec_confirm
 
-        result = cluster_exec("kubectl delete pod foo -n ping-cloud", "Remove stuck pod")
+        result = cluster_exec("kubectl delete pod foo -n <namespace>", "Remove stuck pod")
         exec_id = result["execution_id"]
         cluster_exec_confirm(exec_id)
         self.assertNotIn(exec_id, _store)
@@ -97,7 +97,7 @@ class TestClusterExecConfirmWiresApproval(unittest.TestCase):
         from gitops_mcp.tools.cluster import cluster_exec, cluster_exec_confirm
 
         with patch("gitops_mcp.utils.common.run_cmd", return_value="ok"):
-            result = cluster_exec("kubectl delete pod foo -n ping-cloud", "desc")
+            result = cluster_exec("kubectl delete pod foo -n <namespace>", "desc")
             exec_id = result["execution_id"]
             cluster_exec_confirm(exec_id)
             second = cluster_exec_confirm(exec_id)
@@ -109,13 +109,13 @@ class TestClusterQuery(unittest.TestCase):
     def test_query_read_only_succeeds(self, mock_run):
         from gitops_mcp.tools.cluster import cluster_query
 
-        result = cluster_query("kubectl get pods -n ping-cloud")
+        result = cluster_query("kubectl get pods -n <namespace>")
         self.assertIn("output", result)
 
     def test_query_rejects_mutating_commands(self):
         from gitops_mcp.tools.cluster import cluster_query
 
-        result = cluster_query("kubectl delete pod foo -n ping-cloud")
+        result = cluster_query("kubectl delete pod foo -n <namespace>")
         self.assertIn("error", result)
 
     def test_query_rejects_argocd_cli(self):

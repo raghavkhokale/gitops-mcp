@@ -95,7 +95,7 @@ def build_instructions_prompt(
             "`env_vars` points `K8S_GIT_BRANCH` at the target version. This is the single "
             "env_vars change `03-upgrade.py` makes that actually affects kustomize output — "
             "everything else (image tags, product versions, base resources) flows from the "
-            "`ping-cloud-base` repo at that branch. **Caveat**: the synthetic diff will miss "
+            "platform-base repo at that branch. **Caveat**: the synthetic diff will miss "
             "anything the upgrade script rewrites *inside the CSR itself* (e.g. it does not "
             "re-run script-driven patches to `custom-patches.yaml`). Treat the diff as a "
             "**minimum**, not an exhaustive, preview of CSR changes."

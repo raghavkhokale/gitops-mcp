@@ -39,7 +39,7 @@ class KubeSession:
         print_env_label(self.cluster_name)
         run_cmd(command=f"tsh kube login {self.cluster_name}")
 
-    def port_forward_to_kube_cluster(self, service: str = None, local_port: int = 8443, namespace: str = "ping-cloud") -> None:
+    def port_forward_to_kube_cluster(self, service: str = None, local_port: int = 8443, namespace: str = "default") -> None:
         """ Port-forward from laptop → Kube (teleport) cluster → Kubernetes service. """
 
         print_env_label(self.cluster_name)

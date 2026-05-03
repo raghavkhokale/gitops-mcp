@@ -190,7 +190,7 @@ def secret_custom(
     environment: str,
     name: str,
     data: dict[str, str],
-    namespace: str = "ping-cloud",
+    namespace: str = "default",
     product: str | None = None,
 ) -> dict:
     """Create or update a custom sealed secret.
@@ -201,8 +201,8 @@ def secret_custom(
         environment: Environment type (dev, test, stage, prod)
         name: Secret name
         data: Key-value pairs for the secret (e.g. {"username": "admin", "password": "..."})
-        namespace: Kubernetes namespace (default: ping-cloud)
-        product: Product to mount secret into (pingdirectory, pingdatasync, logstash)
+        namespace: Kubernetes namespace (default: default)
+        product: Product to mount the secret into
     """
     # Redact values in the preview
     redacted_data = {k: "***" if len(v) > 3 else v for k, v in data.items()}
@@ -282,7 +282,7 @@ def secret_reconcile(tenant: str, environment: str) -> dict:
 
         # Get secrets from the cluster
         cluster_output = run_cmd(
-            f"kubectl get secrets -n ping-cloud -o jsonpath='{{.items[*].metadata.name}}'",
+            f"kubectl get secrets -n {namespace} -o jsonpath='{{.items[*].metadata.name}}'",
             abort_on_error=False,
         )
         cluster_secrets = set(cluster_output.strip().split()) if cluster_output.strip() else set()

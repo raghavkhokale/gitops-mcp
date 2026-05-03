@@ -107,8 +107,8 @@ class TlsSecret:
 
     def _generate_kubeseal_cmd(self)-> str:
         """ Generate kubeseal command """
-        kubeseal_cmd = f'kubeseal --cert {self.env.sealing_key} --sealed-secret-file {self.sealed_filepath} --namespace ping-cloud --scope namespace-wide --format yaml'
-        secret_cmd = f'kubectl create secret tls {self.secret_name} --cert={self.cert_filepath} --key={self.key_filepath} --namespace=ping-cloud --dry-run=client --output yaml'
+        kubeseal_cmd = f'kubeseal --cert {self.env.sealing_key} --sealed-secret-file {self.sealed_filepath} --namespace <namespace> --scope namespace-wide --format yaml'
+        secret_cmd = f'kubectl create secret tls {self.secret_name} --cert={self.cert_filepath} --key={self.key_filepath} --namespace=<namespace> --dry-run=client --output yaml'
         return f'{secret_cmd} | {kubeseal_cmd}'
 
     def _create_mtls_secret(self)-> None:

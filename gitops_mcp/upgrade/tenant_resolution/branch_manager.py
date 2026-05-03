@@ -347,7 +347,7 @@ def _extract_gitlab_host_and_project(remote_url: str) -> tuple[str | None, str |
     Handles formats:
         git@<git-host>:group/subgroup/repo.git
         ssh://git@<git-host>/group/subgroup/repo.git
-        https://profiles.devops.ping.cloud/group/subgroup/repo.git
+        https://<profile-repo-host>/group/subgroup/repo.git
     """
     # SCP-style: git@host:path.git
     m = re.match(r'^git@([^:]+):(.+?)(?:\.git)?$', remote_url)

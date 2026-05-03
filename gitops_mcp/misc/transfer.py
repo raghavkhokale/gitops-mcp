@@ -87,7 +87,7 @@ class FileTransfer:
 
                 remote_zip_filepath = f'{self.work_dir}/{zip_filepath.name}'
                 if pod:
-                    run_cmd(command=self._get_cmd(f'kubectl cp {remote_zip_filepath} ping-cloud/{pod}-0:{remote_zip_filepath} -c {pod}'), debug=self.debug)
+                    run_cmd(command=self._get_cmd(f'kubectl cp <local-path> <namespace>/{pod}-0:{remote_zip_filepath} -c {pod}'), debug=self.debug)
                     secho(f"\nThe file successfully uploaded in the pod at: {pod}-0:{remote_zip_filepath}\n", fg='green')
                 else:
                     secho(f"\nThe file successfully uploaded in the management server at: {remote_zip_filepath}\n", fg='green')

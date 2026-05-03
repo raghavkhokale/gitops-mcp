@@ -22,8 +22,8 @@ class Version:
         """" Get metadata for a tenant environment """
         metadata = {}
         for env in environment_types:
-            url = f'https://metadata.{self.tenant_name}.{self.region_code}.ping.cloud' if env == "tenant-hub" \
-                else f'https://metadata.{env}-{self.tenant_name}.{self.region_code}.ping.cloud'
+            url = f'https://metadata.{self.tenant_name}.{self.region_code}.<your-domain>' if env == "tenant-hub" \
+                else f'https://metadata.{env}-{self.tenant_name}.{self.region_code}.<your-domain>'
 
             try:
                 response = get(url, timeout=3)
@@ -53,7 +53,7 @@ class Version:
     def get_data(self, is_all: bool=False)-> list:
         """ Get formated componnent versions """
         data: list = []
-        components = self.get_component_names() if is_all else ['k8s', 'ping-cloud-base']
+        components = self.get_component_names() if is_all else ['k8s', 'platform-base']
         for comp in components:
             data.append([comp, *self.get_versions(comp)])
 

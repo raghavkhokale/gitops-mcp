@@ -6,7 +6,7 @@ protocol overhead.
 
 Usage:
     gitops-mcp cluster connect -c tenant-a -e dev
-    gitops-mcp cluster query "kubectl get pods -n ping-cloud"
+    gitops-mcp cluster query "kubectl get pods -n <namespace>"
     gitops-mcp secret list -c tenant-a -e dev
     gitops-mcp patch list -c tenant-a -e dev
     gitops-mcp drift detect -c tenant-a -e dev
@@ -167,7 +167,7 @@ def cluster_query_cmd(command):
 
 @cluster.command("logs")
 @click.option("-p", "--pod", required=True, help="Pod name.")
-@click.option("-n", "--namespace", default="ping-cloud", help="Namespace.")
+@click.option("-n", "--namespace", default="default", help="Namespace.")
 @click.option("-s", "--since", default="1h", help="Time window (e.g. 1h, 30m).")
 @click.option("--search", default=None, help="Filter log lines by pattern.")
 @click.option("--container", default=None, help="Container name.")

@@ -10,7 +10,7 @@ from gitops_mcp.utils.common import run_cmd, run_management_server_command, PORT
 
 class PortForward:
     """ Class to handle port forwarding to the management server. """
-    def __init__(self, service: str=None, local_port: int=8443, namespace: str="ping-cloud", debug: bool=False):
+    def __init__(self, service: str=None, local_port: int=8443, namespace: str="default", debug: bool=False):
         self.service = service
         self.local_port = local_port
         self.namespace = namespace

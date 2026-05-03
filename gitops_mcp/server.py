@@ -282,8 +282,8 @@ def cluster_query(command: str) -> str:
     The command is validated to be read-only before execution.
     Use kubectl for ArgoCD queries (e.g. 'kubectl get apps -n argocd'), NOT the argocd CLI.
     If unsure about namespace, use '--all-namespaces' or run 'kubectl get ns' first.
-    Examples: 'kubectl get pods -n ping-cloud', 'kubectl describe pod X -n ping-cloud',
-    'kubectl get apps -n argocd', 'kubectl top nodes', 'kubectl get hpa -n ping-cloud',
+    Examples: 'kubectl get pods -n <namespace>', 'kubectl describe pod X -n <namespace>',
+    'kubectl get apps -n argocd', 'kubectl top nodes', 'kubectl get hpa -n <namespace>',
     'kubectl get ingresses --all-namespaces', 'aws eks describe-cluster --name X'."""
     from .tools.cluster import cluster_query as _cluster_query
 
@@ -294,8 +294,8 @@ def cluster_query(command: str) -> str:
 def cluster_exec(command: str, description: str) -> str:
     """Run a command that modifies cluster state. DOES NOT EXECUTE DIRECTLY.
     Returns a preview for user approval. After user confirms, call cluster_exec_confirm.
-    Examples: 'kubectl delete pod X -n ping-cloud', 'kubectl scale deployment X --replicas=3',
-    'kubectl exec -it X -n ping-cloud -- /bin/bash', 'kubectl rollout restart deployment X'."""
+    Examples: 'kubectl delete pod X -n <namespace>', 'kubectl scale deployment X --replicas=3',
+    'kubectl exec -it X -n <namespace> -- /bin/bash', 'kubectl rollout restart deployment X'."""
     from .tools.cluster import cluster_exec as _cluster_exec
 
     return json.dumps(_cluster_exec(command, description))
@@ -313,7 +313,7 @@ def cluster_exec_confirm(execution_id: str) -> str:
 @register_if_enabled("cluster")
 def cluster_logs(
     pod: str,
-    namespace: str = "ping-cloud",
+    namespace: str = "default",
     since: str = "1h",
     search: str | None = None,
     container: str | None = None,
@@ -743,7 +743,7 @@ def config_render_resource(
         environment: Environment type ('dev', 'test', 'stage', 'prod')
         kind: Kubernetes resource kind (e.g. 'ConfigMap', 'Deployment')
         name: Resource name (e.g. 'nginx-configuration')
-        namespace: Optional namespace filter (e.g. 'ping-cloud'). If None, matches any.
+        namespace: Optional namespace filter (e.g. '<namespace>'). If None, matches any.
 
     Returns:
         JSON: {
@@ -894,7 +894,7 @@ def config_render_resource(
 @mcp.tool()
 @log_tool_call
 def artifact_download(product: str, name: str, version: str, filename: str, profile: str | None = None) -> str:
-    """Download an artifact from S3 (ping-artifacts or pingbinarybucket)."""
+    """Download an artifact from S3 (<artifacts-bucket>)."""
     from .tools.artifact import artifact_download as _artifact_download
 
     return json.dumps(_artifact_download(product, name, version, filename, profile))
@@ -973,7 +973,7 @@ def secret_custom(
     environment: str,
     name: str,
     data: dict[str, str],
-    namespace: str = "ping-cloud",
+    namespace: str = "default",
     product: str | None = None,
 ) -> str:
     """Create or update a custom sealed secret.

@@ -6,7 +6,6 @@ from iterfzf import iterfzf
 from click import secho, prompt, Abort
 from gitops_mcp.utils.profile import AwsProfile
 from gitops_mcp.utils.aws_session import AwsSession
-from gitops_mcp.utils.argocd import ArgoCD
 from gitops_mcp.utils.search import SearchCluster
 from gitops_mcp.utils.logstash import Logstash
 from gitops_mcp.utils.eks import EksCluster
@@ -121,9 +120,6 @@ class Environment:
         # Logtash
         self._logstash: Logstash = None
 
-        # ArgoCD
-        self._argocd: ArgoCD = None
-
         # EKS
         self._eks: EksCluster = None
 
@@ -188,14 +184,6 @@ class Environment:
         return self._eks
 
     @property
-    def argocd(self)-> ArgoCD:
-        """ ArgoCD """
-        if self._argocd is None:
-            self._argocd = ArgoCD(self.aws_profile.profile_name)
-
-        return self._argocd
-
-    @property
     def pods(self)-> Pods:
         """ pods """
         if self._pods is None:
@@ -254,7 +242,7 @@ class Environment:
         """ Get AWS account id(s) """
         aws_account_ids = {}
         for region in self.aws_regions:
-            prop = get_props(filepath=self.k8s_configs_dir / f"{region}/env_vars", props="IRSA_PING_ANNOTATION_KEY_VALUE")
+            prop = get_props(filepath=self.k8s_configs_dir / f"{region}/env_vars", props="IRSA_ANNOTATION_KEY_VALUE")
             aws_account_ids[region] = prop.split(':')[-2] if prop and prop != '""' else None
 
         return aws_account_ids

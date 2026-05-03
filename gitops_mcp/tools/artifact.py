@@ -10,10 +10,10 @@ from . import _approval
 
 
 def artifact_download(product: str, name: str, version: str, filename: str, profile: str | None = None) -> dict:
-    """Download an artifact from S3 (ping-artifacts or pingbinarybucket).
+    """Download an artifact from S3 (<artifacts-bucket>).
 
     Args:
-        product: Ping product type (e.g. pingfederate, pingaccess, pingdirectory)
+        product: Product type (deployable name)
         name: Artifact name (e.g. pf-config-archive)
         version: Artifact version (e.g. 11.3.0)
         filename: Exact filename to download
@@ -82,7 +82,7 @@ def artifact_upload(
 
     Args:
         filepath: Local path to the artifact file
-        product: Ping product type (optional if filename follows naming convention)
+        product: Product type (optional if filename follows naming convention)
         name: Artifact name (optional if filename follows naming convention)
         version: Artifact version (optional if filename follows naming convention)
         profile: AWS config profile name (optional)

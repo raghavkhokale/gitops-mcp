@@ -41,7 +41,7 @@ class GitLabAdapter(GitHostAdapter):
             return None
         repo = expand_repo_pattern(self._pr.name_pattern, tenant=tenant)
         # legacy profile-repos live on a separate hostname
-        # (e.g. profiles.devops.ping.cloud); honor that if set.
+        # (e.g. <profile-repo-host>); honor that if set.
         if self._pr.host:
             return f"git@{self._pr.host}:{self._cr.org_or_group}/{repo}.git"
         return f"git@{self._host()}:{self._cr.org_or_group}/{repo}.git"

@@ -575,8 +575,8 @@ def _run_analyze(
     console.print()
 
     # Discover and ensure every repo referenced by the CSR at both refs.
-    # This auto-clones any referenced repo (ping-cloud-base, <microservice-apps>/*,
-    # ping-cloud-dashboards, etc.) that the engineer doesn't have locally.
+    # This auto-clones any referenced repo (platform-base, <microservice-apps>/*,
+    # platform-dashboards, etc.) that the engineer doesn't have locally.
     console.print("[bold]Cloning referenced repos...[/bold]")
     ref_status = ensure_referenced_repos(
         csr_path=csr_path,
@@ -1098,7 +1098,7 @@ def _lookup_tenant_gotcha_url(*, csr_path: Path, ref: str) -> str | None:
 
     Both the short name and the primary region are derived from
     ``PRIMARY_TENANT_DOMAIN`` in the CSR's k8s-configs/base/env_vars
-    (e.g. ``kingfisherplc.eu1.ping.cloud`` → short=``kingfisherplc``,
+    (e.g. ``kingfisherplc.eu1.<your-domain>`` → short=``kingfisherplc``,
     region=``eu1``, key=``kingfisherplc-eu1``). The ``-c`` folder name
     is not used here — it often differs from the short name
     (e.g. folder ``kingfisher`` vs. short name ``kingfisherplc``;

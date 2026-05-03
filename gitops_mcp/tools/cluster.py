@@ -183,14 +183,14 @@ def cluster_query(command: str) -> dict:
     ensure it is read-only before execution.
 
     Examples:
-        kubectl get pods -n ping-cloud
+        kubectl get pods -n <namespace>
         kubectl get apps -n argocd
-        kubectl describe pod pingfederate-admin-0 -n ping-cloud
+        kubectl describe pod my-app-0 -n my-namespace
         kubectl top nodes
         kubectl get ingresses --all-namespaces
-        kubectl get hpa -n ping-cloud
+        kubectl get hpa -n <namespace>
         kubectl get configmap <name> -n <ns> -o yaml
-        kubectl get events -n ping-cloud --sort-by=.lastTimestamp
+        kubectl get events -n <namespace> --sort-by=.lastTimestamp
         aws eks describe-cluster --name <cluster>
         tsh kube ls
     """
@@ -326,7 +326,7 @@ def cluster_exec_confirm(execution_id: str) -> dict:
 
 def cluster_logs(
     pod: str,
-    namespace: str = "ping-cloud",
+    namespace: str = "default",
     since: str = "1h",
     search: str | None = None,
     container: str | None = None,
