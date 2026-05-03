@@ -1,0 +1,76 @@
+name: ci
+
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    name: pytest (Python ${{ matrix.python-version }})
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        python-version: ["3.11", "3.12"]
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up Python ${{ matrix.python-version }}
+        uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python-version }}
+          cache: pip
+
+      - name: Install package + dev extras
+        run: |
+          python -m pip install --upgrade pip
+          pip install -e ".[dev]"
+
+      - name: Run tests
+        run: pytest tests/ -q
+
+  lint:
+    name: ruff
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+      - name: Install ruff
+        run: pip install ruff
+      - name: Lint
+        # Keep this lenient until the codebase has had a deliberate
+        # ruff pass — fail only on syntax / undefined-name issues that
+        # would actually break import.
+        run: ruff check --select=E9,F63,F7,F82 gitops_mcp/ tests/
+
+  templates:
+    name: render init templates against fixtures
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+      - run: pip install -e .
+      - name: Render p1as fixture
+        run: |
+          mkdir -p /tmp/render-p1as
+          gitops-mcp init /tmp/render-p1as --config-from tests/fixtures/config/p1as.yaml --force
+          test -f /tmp/render-p1as/CLAUDE.md
+          test -f /tmp/render-p1as/claude-workflow-b.md
+          test -f /tmp/render-p1as/.mcp.json
+          test -f /tmp/render-p1as/gitops.yaml
+      - name: Render acme fixture (must be P1AS-leak-free)
+        run: |
+          mkdir -p /tmp/render-acme
+          gitops-mcp init /tmp/render-acme --config-from tests/fixtures/config/acme.yaml --force
+          ! grep -rEi 'pingidentity|forgeblocks|beluga|deloitte|p1as|P1AS' /tmp/render-acme/

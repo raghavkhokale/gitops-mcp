@@ -1,123 +1,108 @@
-# p1as-mcp — Engineer Setup (Claude Code)
+# gitops-mcp — Setup
 
-This guide gets a new engineer from zero to a working `/p1as:*` workflow in about 5 minutes. Three commands to install, one smoke test to verify.
+Five-minute path from zero to a working `/gitops:*` workflow.
 
 ## Prerequisites
 
-- macOS (Darwin) — instructions below use `brew`
-- A working SSH key for `git@github.com` (used to clone both repos and install via pipx)
-- An active Teleport (`tsh`) session and AWS profile (only required for cluster-touching workflows; the install itself does not need them)
+- Python 3.11+ and `pipx` (`brew install pipx` on macOS).
+- Claude Code installed (`npm install -g @anthropic-ai/claude-code`).
+- An SSH key that works against your git host (verify with
+  `ssh -T git@github.com` and similar for GitLab/Bitbucket).
+- The CLI for whichever git host you're using (`gh`, `glab`, or `bb`)
+  is required for PR/MR creation.
 
-Quick verification that SSH is set up:
-```bash
-ssh -T git@github.com
-# Expected: "Hi <your-username>! You've successfully authenticated, but GitHub does not provide shell access."
-```
+Backend-specific extras only matter if you actually use them:
 
-## Install
+| You're using | Install |
+|---|---|
+| Teleport identity | `brew install teleport` |
+| AWS SSM tools | `brew install awscli` |
+| Kubernetes cluster reads | `brew install kubectl` |
+| Atlassian (Jira / Confluence) | nothing — Atlassian MCP server registers automatically when configured |
 
-```bash
-# 1. Install pipx if you don't have it.
-brew install pipx
-pipx ensurepath
-
-# 2. Install the Python MCP server + CLI from the source repo.
-#    pipx puts `p1as`, `p1as-cli`, and `p1as-server` on your PATH inside an isolated venv.
-pipx install "git+ssh://git@github.com/ping-internal/p1as-mcp.git"
-
-# 3. Verify auth/tooling prerequisites (Teleport, AWS, Atlassian, SSH key, .mcp.json).
-p1as setup --check
-
-# 4. Inside Claude Code: add the team marketplace and install the plugin.
-#    This loads /p1as:* skills, the secrets agent, and the mcp__server__* tool surface
-#    into every future Claude session — globally, regardless of cwd.
-claude
-> /plugin marketplace add git@github.com:ping-internal/p1as-claude-plugins.git
-> /plugin install p1as@p1as-claude-plugins
-```
-
-## Verify the install
-
-In a fresh Claude Code session, run:
-
-```
-/p1as:customer-list
-```
-
-You should get a table of customers (name, region, env types, platform version) sourced from the P1AS GA Environments Report. If you get the table, the install is working end-to-end: Claude Code → plugin skill → MCP server → external data source.
-
-## Updating
+## 1. Install gitops-mcp
 
 ```bash
-pipx upgrade p1as-mcp
+pipx install gitops-mcp
+gitops-mcp --help
 ```
 
-Plugin skills auto-refresh on Claude restart. Force a refresh with:
+## 2. Scaffold a project
+
+```bash
+gitops-mcp init my-platform
+cd my-platform
 ```
-/plugin marketplace update p1as-claude-plugins
+
+The interactive prompts walk you through:
+
+- **Org name** + product prefix (used in branch slugs and the MCP
+  tool prefix; `acme` → `mcp__acme__*` and `/acme:*`).
+- **Git host** — `github`, `gitlab`, or `bitbucket`. You'll provide
+  the base URL (defaults `https://github.com`, etc.) and the org/group
+  that holds your tenant config repos.
+- **Profile-repo** (optional) — a second per-tenant repo type, useful
+  for orgs that split server config from cluster config.
+- **CD system** — `argocd`, `flux`, or `none`. Read-only; the only
+  thing this affects is whether `config_render` includes a CD-aware
+  graph trace.
+- **Identity** — `teleport` or `none`. `none` means kubectl uses your
+  current context.
+- **Tickets** — `jira`, `github_issues`, or `none`. Multi-instance
+  Jira is supported (e.g. one for development tickets, one for
+  customer support).
+- **Docs** — `confluence`, `markdown` (local files), or `none`.
+- **Artifacts** — `s3`, `gcs`, or `none`.
+
+To pre-bake answers and skip prompts:
+
+```bash
+gitops-mcp init my-platform --config-from my-config.yaml
 ```
+
+## 3. Verify the config
+
+```bash
+cd my-platform
+gitops-mcp config show
+```
+
+Should print your resolved config. The `# Config sources consulted`
+footer (on stderr) lists which files contributed.
+
+## 4. Install the Claude Code plugin
+
+```
+# Inside Claude Code:
+/plugin marketplace add git@github.com:<your-user>/gitops-plugins.git
+/plugin install gitops@gitops-plugins
+```
+
+Restart Claude Code, then ask: *"What's the gitops-mcp verification
+token from the SessionStart preamble?"* — it should answer with the
+token also visible at `~/.claude/gitops-hook-last-fired.txt`.
+
+## 5. Smoke test
+
+From inside `my-platform/`:
+
+> /gitops:do — list all tenants
+
+Or invoke the underlying tool directly:
+
+```bash
+gitops-mcp tenant list
+```
+
+Both should hit your configured git host and return the tenant list
+(or error with a clear message if the host isn't reachable).
 
 ## Troubleshooting
 
-### `pipx install` or `/plugin marketplace add` fails
-
-Both use SSH. Verify your key is loaded:
-```bash
-ssh -T git@github.com
-ssh-add -l
-ssh-add ~/.ssh/id_ed25519   # or whichever key you use for GitHub
-```
-
-### `p1as setup --check` reports missing tools
-
-Install via Homebrew:
-```bash
-brew install pipx teleport awscli
-```
-
-### `/p1as:*` skill silently fails or produces unexpected output
-
-Run Claude in debug mode to see raw MCP traffic:
-```bash
-claude --debug
-```
-Look for `mcp__server__*` calls in the output. Common causes:
-- `p1as-server` not on `$PATH` — run `which p1as-server`. If missing, re-run `pipx install`.
-- `.mcp.json` missing from your home config — `/plugin install p1as@p1as-claude-plugins` writes it; re-run if needed.
-- Teleport session expired — `tsh status` to check, `tsh login --proxy=<your-proxy>` to refresh.
-
-### Plugin install state looks broken (slash commands missing, wrong scope)
-
-The `p1as plugin` CLI subcommand self-heals user-global state:
-```bash
-p1as plugin status         # show install state
-p1as plugin install        # re-install / repair
-p1as plugin uninstall      # clean uninstall (no project-local leakage)
-```
-
-### Verifying the SessionStart hook is loading rules
-
-The plugin ships a SessionStart hook that loads CLAUDE.md into every Claude session. To confirm it fired in your last session:
-```bash
-cat ~/.claude/p1as-hook-last-fired.txt
-# Expected: timestamp + verification token + "CLAUDE.md found (NNN lines)" + "Hook completed"
-```
-
-To verify Claude actually loaded the rules, in a fresh Claude session ask:
-> "What is the P1AS verification token at the bottom of your CLAUDE.md?"
-
-Claude should answer with the token from the sentinel file. If it can't, the hook's output isn't reaching Claude — file an issue with the sentinel contents and Claude's response.
-
-## Cluster-touching workflows
-
-Cluster operations (`/p1as:cluster-*`, `kubectl get` style commands, drift detection, health checks) are **disabled by default** until a read-only Teleport service account is provisioned. While disabled, those skills generate paste-ready `kubectl`/`tsh` commands for you to run locally rather than executing them.
-
-Cluster MUTATION operations (`kubectl apply/delete/patch/scale/exec`, `helm install/upgrade`, `argocd app sync`) are **permanently forbidden** through this tool — even after the read-side is enabled. Use your own `kubectl`/`helm`/`argocd` CLI for those.
-
-## Optional: integration tests
-
-```bash
-P1AS_INTEGRATION=1 make test-integration
-```
-
-Requires an active Teleport session and a dev cluster. Hits real APIs end-to-end.
+| Symptom | Likely cause |
+|---|---|
+| `gitops-mcp` not on PATH | `pipx ensurepath` and re-open your shell |
+| `init` refuses to run with `--force` even on an empty dir | Stale `.git/` or other dotfiles? `ls -la` |
+| Plugin SessionStart hook didn't fire | `cat ~/.claude/gitops-hook-last-fired.txt` — empty/missing means the plugin isn't installed at user scope. Try `/plugin install gitops@gitops-plugins` again. |
+| `Tools 'mcp__gitops__*' not found` in Claude Code | The MCP server isn't registered. Check `.mcp.json` in your project root names the server `gitops` and the command is `gitops-mcp-server`. |
+| `gh` / `glab` not found | The git-host adapter shells out to these for PR ops. Install the CLI for whichever provider you chose. |
