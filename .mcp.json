@@ -1,10 +1,10 @@
 {
   "mcpServers": {
-    "server": {
-      "command": "p1as-server",
+    "gitops": {
+      "command": "gitops-mcp-server",
       "args": [],
       "env": {
-        "P1AS_DISABLED_CATEGORIES": "cluster"
+        "GITOPS_DISABLED_CATEGORIES": "cluster"
       }
     }
   }

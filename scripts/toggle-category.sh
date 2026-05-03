@@ -6,7 +6,7 @@
 #   scripts/toggle-category.sh disable cluster
 #
 # What it does:
-#   1. Toggles the category in .mcp.json's P1AS_DISABLED_CATEGORIES env var
+#   1. Toggles the category in .mcp.json's GITOPS_DISABLED_CATEGORIES env var
 #      (so the MCP server stops/starts registering category tools).
 #   2. Splices the category overlay (.claude/_categories/<cat>.md) into / out of
 #      CLAUDE.md between matching <!-- CATEGORY:<cat>:START --> markers.
@@ -78,7 +78,7 @@ data = json.loads(mcp_path.read_text())
 
 server = data.get("mcpServers", {}).get("server", {})
 env = server.setdefault("env", {})
-disabled = set(filter(None, env.get("P1AS_DISABLED_CATEGORIES", "").split(",")))
+disabled = set(filter(None, env.get("GITOPS_DISABLED_CATEGORIES", "").split(",")))
 
 if action == "disable":
     disabled.add(category)
@@ -86,9 +86,9 @@ elif action == "enable":
     disabled.discard(category)
 
 if disabled:
-    env["P1AS_DISABLED_CATEGORIES"] = ",".join(sorted(disabled))
+    env["GITOPS_DISABLED_CATEGORIES"] = ",".join(sorted(disabled))
 else:
-    env.pop("P1AS_DISABLED_CATEGORIES", None)
+    env.pop("GITOPS_DISABLED_CATEGORIES", None)
     if not env:
         server.pop("env", None)
 
@@ -250,10 +250,10 @@ fi
 # ---------------------------------------------------------------------------
 echo ""
 echo "[toggle-category] regenerating operation skills..."
-P1AS_DISABLED_CATEGORIES="$(python3 -c "
+GITOPS_DISABLED_CATEGORIES="$(python3 -c "
 import json
 data = json.load(open('${MCP_JSON}'))
-print(data.get('mcpServers', {}).get('server', {}).get('env', {}).get('P1AS_DISABLED_CATEGORIES', ''))
+print(data.get('mcpServers', {}).get('server', {}).get('env', {}).get('GITOPS_DISABLED_CATEGORIES', ''))
 ")" python3 scripts/gen-operation-skills.py
 
 echo ""
