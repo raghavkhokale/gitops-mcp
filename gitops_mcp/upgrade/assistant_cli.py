@@ -1,7 +1,7 @@
 """CLI entry point for P1AS AI Upgrade Assistant (GitHub Copilot edition).
 
 Workflow:
-1. Fetch cluster-state-repo and profile-repo
+1. Fetch config-repo and profile-repo
 2. Resolve base/head refs (auto-detects open MR or latest merged upgrade)
 3. Pull Helm charts and render full manifests for both refs
 4. Generate copilot-prompt.md with all inputs pre-filled
@@ -63,7 +63,7 @@ ENV_BRANCH_MAP = {
               type=click.Choice(list(ENV_BRANCH_MAP.keys()), case_sensitive=False),
               help="Environment")
 @click.option("--csr-mr", type=int, default=None,
-              help="cluster-state-repo MR number (optional override).")
+              help="config-repo MR number (optional override).")
 @click.option("--pr-mr", type=int, default=None,
               help="profile-repo MR number (optional override).")
 @click.option("--csr-base-ref", default=None,
@@ -290,7 +290,7 @@ def _run_instructions(
         "mode": "instructions",
         "current_version": current_version,
         "target_version": resolved_target,
-        "cluster_state_repo": {
+        "config_repo": {
             "path": str(csr_path),
             "base_ref": base_ref,
             "head_ref": synthetic_head_ref,
@@ -552,7 +552,7 @@ def _run_analyze(
         mr_number=csr_mr,
         base_override=csr_base_ref,
         head_override=csr_head_ref,
-        label="cluster-state-repo",
+        label="config-repo",
     )
     pr_base_resolved, pr_head_resolved = (None, None)
     if pr_path and pr_path.exists():
@@ -598,7 +598,7 @@ def _run_analyze(
         "environment": environment,
         "current_version": current_version,
         "target_version": resolved_target,
-        "cluster_state_repo": {
+        "config_repo": {
             "path": str(csr_path),
             "base_ref": csr_base_resolved,
             "head_ref": csr_head_resolved,

@@ -59,7 +59,7 @@ def get_tenant_paths(
     tenants_root: Path = DEFAULT_CUSTOMERS_ROOT,
 ) -> tuple[Path, Path]:
     """Return (csr_path, pr_path) for a tenant."""
-    csr = tenants_root / tenant / "cluster-state-repo"
+    csr = tenants_root / tenant / "config-repo"
     pr = tenants_root / tenant / "profile-repo"
     return csr, pr
 

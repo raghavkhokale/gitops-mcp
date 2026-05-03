@@ -104,7 +104,7 @@ def initialize(
     PREFIX = "post" if "post" in Path(sys.argv[0]).name else "pre"
 
     CLUSTER_STATE_REPO_LOC = (
-        Path.home() / f"pingcloud/tenants/{CUSTOMER}/cluster-state-repo"
+        Path.home() / f"pingcloud/tenants/{CUSTOMER}/config-repo"
     )
     PROFILE_REPO_LOC = Path.home() / f"pingcloud/tenants/{CUSTOMER}/profile-repo"
 
@@ -1133,7 +1133,7 @@ def run_upgrade_scripts():
     upg_v_branch = f"{match.group(0)}-release-branch"
 
     pr_upgrade_log = LOGS_DIR / f"{CUSTOMER}-{CDE}-profile-repo-upgrade.log"
-    csr_upgrade_log = LOGS_DIR / f"{CUSTOMER}-{CDE}-cluster-state-repo-upgrade.log"
+    csr_upgrade_log = LOGS_DIR / f"{CUSTOMER}-{CDE}-config-repo-upgrade.log"
     logging.info(f"pr_upgrade_log: {pr_upgrade_log}")
     logging.info(f"csr_upgrade_log: {csr_upgrade_log}")
 
@@ -1147,7 +1147,7 @@ def run_upgrade_scripts():
     os.system(pr_upgrade_cmd)
 
     print(
-        f"\nRunning upgrade wrapper script for cluster-state-repo (this will take a while, for details pls review: {csr_upgrade_log})"
+        f"\nRunning upgrade wrapper script for config-repo (this will take a while, for details pls review: {csr_upgrade_log})"
     )
     os.chdir(CLUSTER_STATE_REPO_LOC)
     os.system(csr_upgrade_cmd)
@@ -1229,7 +1229,7 @@ def migrate_env_vars(env_vars: Path, values_file_path: Path, field_path: str) ->
 
 def fetch_previous_env_vars(env_vars_path: str, branch: str = None) -> Path:
     """Function to retrieve current version of env_vars file"""
-    ## Due to how the upgrade-cluster-state-repo.sh works, we lost the previous versions of env_vars file on the working branch
+    ## Due to how the upgrade-config-repo.sh works, we lost the previous versions of env_vars file on the working branch
     ## This function allows us to grab what the env_vars of the current version is to migrate those vars to a values.yaml file
     branch = branch or BRANCH
 
@@ -1374,7 +1374,7 @@ def import_func(script: str | Path, func_name: str) -> Callable:
 def fix_empty_section(
     section: str = "resources", file_name: str = "kustomization.yaml"
 ):
-    """Search given file in cluster-state-repo and fix empty section in them."""
+    """Search given file in config-repo and fix empty section in them."""
     for filepath in CLUSTER_STATE_REPO_LOC.rglob(file_name):
         if not filepath.is_file():
             continue

@@ -24,7 +24,7 @@ class AwsCliCmds(Enum):
 
     # Print last commit id of CSR codecommit repo
     CODECOMMIT_CSR_REPO_LAST_COMMIT_ID = "for br in tenant-hub master stage test dev; do echo \"$br:\t " + \
-        "$(aws codecommit get-branch --repository-name cluster-state-repo --branch-name $br --query 'branch.commitId' --output text --profile {profile_name} | cut -c1-7)\"; done"
+        "$(aws codecommit get-branch --repository-name config-repo --branch-name $br --query 'branch.commitId' --output text --profile {profile_name} | cut -c1-7)\"; done"
 
     # Get EKS cluster (control plane) version
     CLUSTER_VERSION = "aws eks describe-cluster --name $(aws eks list-clusters --query 'clusters[]' --output text --profile {profile_name}) " + \

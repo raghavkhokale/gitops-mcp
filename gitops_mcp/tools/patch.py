@@ -125,9 +125,9 @@ def patch_kust(
         "actions": [
             f"Add patch entries from '{patch_file}' into base kustomization.yaml",
             "Run pre-checks (platform version, ArgoCD, pods, OpenSearch)" if not skip_checks else f"Run pre-checks (skipping: {', '.join(skip_checks)})",
-            "Create merge request in cluster-state-repo",
+            "Create merge request in config-repo",
         ],
-        "warning": "This will modify the cluster-state-repo and trigger ArgoCD sync after MR is merged.",
+        "warning": "This will modify the config-repo and trigger ArgoCD sync after MR is merged.",
     }
 
     # Capture for closure
@@ -185,9 +185,9 @@ def patch_custom(
     Patch.add_custom_patch raises NotImplementedError.
 
     The correct approach for any custom patch:
-      1. Use csr_read(tenant, env, 'k8s-configs/base/custom-patches.yaml') to read
+      1. Use config_read(tenant, env, 'k8s-configs/base/custom-patches.yaml') to read
          the current state.
-      2. Use csr_read to read the actual shape of the resource being patched (name,
+      2. Use config_read to read the actual shape of the resource being patched (name,
          namespace, existing fields). Never guess from templates or cross-tenant
          patterns.
       3. Construct the patch YAML from what you actually read + the user's intent.
@@ -220,7 +220,7 @@ def patch_custom(
         "patch_file": patch_file,
         "actions": [
             "Merge constructed YAML patch into custom-patches.yaml",
-            "Create merge request in cluster-state-repo",
+            "Create merge request in config-repo",
         ],
         "warning": (
             "DEPRECATED: bundled templates removed. "
@@ -228,7 +228,7 @@ def patch_custom(
             "bare template name (not an absolute path to a file you already wrote). "
             "Use the /p1as:patch workflow (CLAUDE.md Workflow B) instead."
         ) if _is_template_name else (
-            "This will modify custom-patches.yaml in the cluster-state-repo."
+            "This will modify custom-patches.yaml in the config-repo."
         ),
     }
     if patch_args:
@@ -248,7 +248,7 @@ def patch_custom(
             raise NotImplementedError(
                 f"'{_patch_file}' looks like a bundled template name. "
                 "Bundled templates have been removed. Use the /p1as:patch workflow: "
-                "read CSR state with csr_read, construct the patch YAML from actual "
+                "read CSR state with config_read, construct the patch YAML from actual "
                 "state + user intent, then write it directly via the Edit tool. "
                 "See CLAUDE.md Workflow B and docs/historical-patch-recipes/ for "
                 "reference snippets."

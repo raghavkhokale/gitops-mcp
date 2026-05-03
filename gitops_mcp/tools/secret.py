@@ -14,7 +14,7 @@ def secret_list(tenant: str, environment: str) -> dict:
     """List sealed secrets for a tenant environment.
 
     Reads the sealed-secrets.yaml and custom-resources/ directory in the
-    tenant's cluster-state-repo.
+    tenant's config-repo.
     """
     try:
         import io
@@ -143,9 +143,9 @@ def secret_cert_host(
             f"Create sealed TLS secret from certificate (CN: {common_name})",
             "Update kustomization.yaml in custom-resources/",
             *([f"Create ingress for hosts: {', '.join(hosts)}"] if hosts else []),
-            "Changes will be made to the cluster-state-repo (not pushed until MR)",
+            "Changes will be made to the config-repo (not pushed until MR)",
         ],
-        "warning": "This will modify files in the cluster-state-repo and run kubeseal.",
+        "warning": "This will modify files in the config-repo and run kubeseal.",
     }
 
     # Capture for closure
@@ -224,7 +224,7 @@ def secret_custom(
         },
         "product": product,
         "actions": actions,
-        "warning": "This will modify files in the cluster-state-repo and run kubeseal.",
+        "warning": "This will modify files in the config-repo and run kubeseal.",
     }
 
     # Capture for closure

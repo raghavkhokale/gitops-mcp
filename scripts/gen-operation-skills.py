@@ -1,16 +1,18 @@
 #!/usr/bin/env python3
-"""Generate operation skills from p1as MCP tool definitions in server.py.
+"""Generate operation skills from gitops-mcp tool definitions in server.py.
 
 Reads @mcp.tool() decorated functions from server.py, extracts docstrings,
 and emits one SKILL.md per non-upgrade, non-jira, non-docs tool under
-.claude/skills/<tool-name-with-hyphens>/SKILL.md.
+``--out`` (default ``build/skills``). The gitops-plugins repo consumes
+this output during release packaging.
 
 Idempotent — re-running overwrites generated files. Override mechanism:
-if .claude/skills/_overrides/<skill-name>.override.md exists, its body is
-appended to the generated SKILL.md instead of the default 3-step procedure.
+if ``.claude/skills/_overrides/<skill-name>.override.md`` exists at the
+repo root, its body is appended to the generated SKILL.md instead of
+the default 3-step procedure.
 
 Usage:
-    python scripts/gen-operation-skills.py [--dry-run]
+    python scripts/gen-operation-skills.py [--out PATH] [--dry-run]
 """
 
 from __future__ import annotations
@@ -23,9 +25,9 @@ from pathlib import Path
 # --- Configuration ---
 
 REPO_ROOT = Path(__file__).resolve().parent.parent
-SERVER_PY = REPO_ROOT / "p1as" / "server.py"
-SKILLS_DIR = REPO_ROOT / ".claude" / "skills"
-OVERRIDES_DIR = SKILLS_DIR / "_overrides"
+SERVER_PY = REPO_ROOT / "gitops_mcp" / "server.py"
+DEFAULT_SKILLS_OUT = REPO_ROOT / "build" / "skills"
+OVERRIDES_DIR = REPO_ROOT / ".claude" / "skills" / "_overrides"
 
 # Tools to skip (handled by Polaris's Atlassian/Glean MCPs or out of scope)
 SKIP_PREFIXES = ("jira_", "docs_", "upgrade_")
@@ -36,24 +38,26 @@ SKIP_PREFIXES = ("jira_", "docs_", "upgrade_")
 import os as _os
 
 _DISABLED_CATEGORIES = {
-    c.strip() for c in _os.getenv("P1AS_DISABLED_CATEGORIES", "").split(",") if c.strip()
+    c.strip()
+    for c in _os.getenv("GITOPS_DISABLED_CATEGORIES", "").split(",")
+    if c.strip()
 }
 SKIP_PREFIXES = SKIP_PREFIXES + tuple(f"{cat}_" for cat in _DISABLED_CATEGORIES)
 
 # Also skip non-operational helpers
-SKIP_EXACT = {"p1as_query"}
+SKIP_EXACT = {"org_query"}
 
 DEFAULT_PROCEDURE = """\
 ## What To Do
 
-1. Call `mcp__server__{tool_name}({params})`.
+1. Call `mcp__gitops__{tool_name}({params})`.
 2. Show the structured result to the user in a readable format.
 3. Suggest next steps if applicable (e.g., related tools to call, follow-up actions).
 """
 
 SKILL_TEMPLATE = """\
 ---
-name: p1as:{skill_name}
+name: gitops:{skill_name}
 description: {description}
 when_to_use: |
   Use this skill to invoke the `{tool_name}` operation directly.
@@ -61,11 +65,11 @@ when_to_use: |
   delegates this specific operation.
 ---
 
-# /p1as:{skill_name}
+# /gitops:{skill_name}
 
 {description}
 
-**MCP tool:** `mcp__server__{tool_name}`
+**MCP tool:** `mcp__gitops__{tool_name}`
 
 {procedure}
 """
@@ -152,7 +156,7 @@ def first_sentence(text: str) -> str:
     return text[:120]
 
 
-def generate_skill(tool: dict, dry_run: bool = False) -> Path:
+def generate_skill(tool: dict, out_dir: Path, dry_run: bool = False) -> Path:
     """Generate a SKILL.md for the given tool. Returns the output path."""
     tool_name = tool["name"]
     skill_name = snake_to_kebab(tool_name)
@@ -163,7 +167,6 @@ def generate_skill(tool: dict, dry_run: bool = False) -> Path:
     topic = skill_name.replace("-", " ")
     params_str = ", ".join(params)
 
-    # Check for override
     override_path = OVERRIDES_DIR / f"{skill_name}.override.md"
     if override_path.exists():
         procedure = override_path.read_text().strip()
@@ -178,7 +181,7 @@ def generate_skill(tool: dict, dry_run: bool = False) -> Path:
         procedure=procedure,
     )
 
-    skill_dir = SKILLS_DIR / skill_name
+    skill_dir = out_dir / skill_name
     skill_path = skill_dir / "SKILL.md"
 
     if dry_run:
@@ -190,14 +193,29 @@ def generate_skill(tool: dict, dry_run: bool = False) -> Path:
     return skill_path
 
 
-def main() -> None:
-    dry_run = "--dry-run" in sys.argv
+def _parse_args(argv: list[str]) -> tuple[Path, bool]:
+    import argparse
+
+    parser = argparse.ArgumentParser(description="Regenerate operation skills.")
+    parser.add_argument(
+        "--out",
+        type=Path,
+        default=DEFAULT_SKILLS_OUT,
+        help=f"Output directory (default: {DEFAULT_SKILLS_OUT.relative_to(REPO_ROOT)})",
+    )
+    parser.add_argument("--dry-run", action="store_true")
+    args = parser.parse_args(argv)
+    return args.out, args.dry_run
+
+
+def main(argv: list[str] | None = None) -> None:
+    out_dir, dry_run = _parse_args(argv if argv is not None else sys.argv[1:])
 
     if not SERVER_PY.exists():
         print(f"ERROR: {SERVER_PY} not found", file=sys.stderr)
         sys.exit(1)
 
-    SKILLS_DIR.mkdir(parents=True, exist_ok=True)
+    out_dir.mkdir(parents=True, exist_ok=True)
     OVERRIDES_DIR.mkdir(parents=True, exist_ok=True)
 
     tools = extract_tools(SERVER_PY)
@@ -205,9 +223,13 @@ def main() -> None:
 
     generated = []
     for tool in sorted(tools, key=lambda t: t["name"]):
-        path = generate_skill(tool, dry_run=dry_run)
+        path = generate_skill(tool, out_dir, dry_run=dry_run)
         skill_name = snake_to_kebab(tool["name"])
-        print(f"  {'[dry-run] ' if dry_run else ''}p1as:{skill_name} -> {path.relative_to(REPO_ROOT)}")
+        try:
+            rel = path.relative_to(REPO_ROOT)
+        except ValueError:
+            rel = path
+        print(f"  {'[dry-run] ' if dry_run else ''}gitops:{skill_name} -> {rel}")
         generated.append(skill_name)
 
     print(f"\n{'[dry-run] ' if dry_run else ''}Generated {len(generated)} operation skills.")

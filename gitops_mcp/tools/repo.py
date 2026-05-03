@@ -9,7 +9,7 @@ _CUSTOMERS_DIR = Path.home() / "pingcloud" / "tenants"
 
 
 def repo_clone(tenant: str) -> dict:
-    """Clone tenant repos (cluster-state-repo + profile-repo).
+    """Clone tenant repos (config-repo + profile-repo).
 
     Clones into ~/pingcloud/tenants/{tenant}/ if not already present.
     If already cloned, pulls latest changes.
@@ -20,7 +20,7 @@ def repo_clone(tenant: str) -> dict:
         tenant_dir = _CUSTOMERS_DIR / tenant
         results = {}
 
-        for repo_name in ("cluster-state-repo", "profile-repo"):
+        for repo_name in ("config-repo", "profile-repo"):
             repo_path = tenant_dir / repo_name
 
             if repo_path.exists() and (repo_path / ".git").exists():

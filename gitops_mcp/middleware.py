@@ -93,7 +93,7 @@ def log_tool_call(func):
 
 
 def log_query(question: str) -> None:
-    """Log a user's natural language query (from p1as_query tool)."""
+    """Log a user's natural language query (from org_query tool)."""
     entry = {
         "type": "query",
         "timestamp": datetime.now(timezone.utc).isoformat(),

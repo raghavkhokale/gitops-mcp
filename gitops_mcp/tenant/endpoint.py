@@ -37,7 +37,7 @@ class Endpoint:
         if self.endpoint_type == 'ldaps' and self.product == 'pingdirectory':
             self._update_pr()
 
-        # Update resources in cluster-state-repo
+        # Update resources in config-repo
         self._update_csr()
 
     def create_merge_requests(self)-> None:
@@ -47,7 +47,7 @@ class Endpoint:
 
         message: str = f'Enable {self.product} endpoint for {self.environment.environment_type}'
 
-        # Create merge request for cluster-state-repo
+        # Create merge request for config-repo
         csr_mr = self.environment.create_merge_request(self.environment.csr_path, message=message)
 
         # Create merge request for profile-repo for PingDirectory only
@@ -59,7 +59,7 @@ class Endpoint:
         echo(f"{csr_mr}\n{pr_mr}")
 
     def _update_csr(self)-> str:
-        """ Make cluster-state-repo changes """
+        """ Make config-repo changes """
 
         # For LDAPS endpoints, enable the service endpoint for PingDirectory and PingDirectorySync
         if self.endpoint_type == 'ldaps' and self.product in ['pingdirectory', 'pingdirectory-sync']:

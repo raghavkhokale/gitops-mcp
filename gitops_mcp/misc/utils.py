@@ -22,11 +22,11 @@ def update_image_version(tenant_dir: str, environment: str, product: str, new_ve
     # Update the product image version in base/env_vars
     if current_version != new_version:
         update_prop(filepath=env_vars_filepath, prop=prop, value=new_version)
-        echo(f"Updated {product} image to {new_version} in the cluster-state-repo file: {env_vars_filepath}")
+        echo(f"Updated {product} image to {new_version} in the config-repo file: {env_vars_filepath}")
         if not dry_run:
             csr_mr = env.create_merge_request(repo_path=env.csr_path, message=f"Update {product} image to {new_version} for {env.environment_type}")
     else:
-        secho(f"The {product} image is already updated to {new_version} in the cluster-state-repo file: {env_vars_filepath}!", fg='yellow')
+        secho(f"The {product} image is already updated to {new_version} in the config-repo file: {env_vars_filepath}!", fg='yellow')
 
     # Add PF v1.19.2.1 broken arrow patch (SECADV48) hooks in profile-repo
     if product == 'pingfederate' and new_version == 'v1.19.2.1':

@@ -6,7 +6,7 @@ from . import k8s_operations as k8s
 from . import repo_operations as ro
 
 ## these are functions calling work that needs to be done to reconcile when kustomizations have been made to
-## the cluster-state-repo and/or profile-repo but have been removed due to an upgrade. These set the state
+## the config-repo and/or profile-repo but have been removed due to an upgrade. These set the state
 ## back to what it was originally intended to be.
 
 

@@ -89,15 +89,15 @@ def get_username(full: bool=True)-> str:
     """ Get login name of the user """
     return getuser() if full else getuser()[:3]
 
-def get_repo_path(tenant_dir: str, repo: str='cluster-state-repo')-> Path:
-    """ Get tenant's cluster-state-repo or  profile-repo directory path """
+def get_repo_path(tenant_dir: str, repo: str='config-repo')-> Path:
+    """ Get tenant's config-repo or  profile-repo directory path """
     repo_dirpath = Path(tenant_dir).expanduser()
 
     # If the tenant_dir is not a full path to csr or pr git repo
     if not repo_dirpath.is_absolute():
         repo_dirpath = Path(f'{Path.home()}/pingcloud/tenants/{tenant_dir}/{repo}')
 
-    if repo_dirpath.is_dir() and repo_dirpath.name in ['cluster-state-repo', 'profile-repo']:
+    if repo_dirpath.is_dir() and repo_dirpath.name in ['config-repo', 'profile-repo']:
         return repo_dirpath
 
     secho(f"\nError: The tenant Git repository '{repo}' does not exist at: {repo_dirpath}", fg='bright_red')

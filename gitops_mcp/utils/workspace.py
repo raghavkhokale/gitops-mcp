@@ -90,7 +90,7 @@ def _repo_dir_name(ssh_url: str) -> str:
 
 def tenant_local_paths(tenant: str) -> tuple[Path, Path]:
     """Return the engineer's local CSR and PR clone paths for a tenant."""
-    csr = LOCAL_CUSTOMERS_ROOT / tenant / "cluster-state-repo"
+    csr = LOCAL_CUSTOMERS_ROOT / tenant / "config-repo"
     pr = LOCAL_CUSTOMERS_ROOT / tenant / "profile-repo"
     return csr, pr
 
@@ -168,7 +168,7 @@ def discover_referenced_repos(
     repos_dir = work_dir / "repos"
     specs: list[RepoSpec] = []
     for ssh_url, name in discovered.items():
-        if "cluster-state-repo" in ssh_url or "profile-repo" in ssh_url:
+        if "config-repo" in ssh_url or "profile-repo" in ssh_url:
             continue
         specs.append(RepoSpec(
             name=name,
@@ -274,7 +274,7 @@ def ensure_tenant_repos(
 
     if not (csr_path / ".git").exists():
         raise RuntimeError(
-            f"Local cluster-state-repo not found at {csr_path}. "
+            f"Local config-repo not found at {csr_path}. "
             f"Clone it first under {LOCAL_CUSTOMERS_ROOT / tenant}/."
         )
 

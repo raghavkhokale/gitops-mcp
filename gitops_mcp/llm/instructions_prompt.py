@@ -66,7 +66,7 @@ def build_instructions_prompt(
     if csr_mr is not None or pr_mr is not None:
         mr_parts = []
         if csr_mr is not None:
-            mr_parts.append(f"cluster-state-repo MR !{csr_mr}")
+            mr_parts.append(f"config-repo MR !{csr_mr}")
         if pr_mr is not None:
             mr_parts.append(f"profile-repo MR !{pr_mr}")
         mr_line = f"\nMRs: {', '.join(mr_parts)}"
@@ -75,12 +75,12 @@ def build_instructions_prompt(
 
     if csr_head_ref:
         csr_head_ref_line = (
-            f"- cluster-state-repo head-ref: `{csr_head_ref}` "
+            f"- config-repo head-ref: `{csr_head_ref}` "
             "(**synthetic**: base ref + `K8S_GIT_BRANCH` bumped to the target version, "
             "built locally by the tool — simulates the env_vars change `03-upgrade.py` will make)"
         )
     else:
-        csr_head_ref_line = "- cluster-state-repo head-ref: (synthetic target not built — current version already equals target or env_vars missing)"
+        csr_head_ref_line = "- config-repo head-ref: (synthetic target not built — current version already equals target or env_vars missing)"
     if pr_head_ref:
         pr_head_ref_line = f"- profile-repo head-ref: `{pr_head_ref}` (same as base — profile-repo does not rotate on upgrade)"
     else:

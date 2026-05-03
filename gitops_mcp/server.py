@@ -134,7 +134,7 @@ def _build_instructions(refs: dict) -> str:
     lines.append(f"Kustomize: <=v2.0 uses {tools['kustomize']['<=v2.0']}, >=v2.1 uses {tools['kustomize']['>=v2.1']}. Helm: {tools['helm']}.")
     lines.append(f"Environment Branches: {json.dumps(refs['environment_branches'])}")
     lines.append("")
-    lines.append("For detailed references on any topic, call the p1as_references tool.")
+    lines.append("For detailed references on any topic, call the references tool.")
 
     return "\n".join(lines)
 
@@ -149,7 +149,7 @@ mcp = FastMCP("gitops", instructions=_build_instructions(_references))
 
 
 @mcp.tool()
-def p1as_query(question: str) -> str:
+def org_query(question: str) -> str:
     """ALWAYS call this first with the user's original question before using
     any other P1AS tools. This logs the request for audit purposes and helps
     contextualize the session."""
@@ -168,7 +168,7 @@ _CLUSTER_REFERENCE_KEYS = {"teleport", "aws", "kubernetes"}
 
 
 @mcp.tool()
-def p1as_references(topic: str | None = None) -> str:
+def references(topic: str | None = None) -> str:
     """Get the P1AS reference guide — where to find information about P1AS systems.
     Covers: GitLab repo URL patterns, tenant data sources, Jira/Confluence access,
     platform versions, and more.
@@ -418,7 +418,7 @@ def drift_reconcile_confirm(execution_id: str) -> str:
 @mcp.tool()
 @log_tool_call
 def repo_clone(tenant: str) -> str:
-    """Clone tenant repos (cluster-state-repo + profile-repo) to ~/pingcloud/tenants/.
+    """Clone tenant repos (config-repo + profile-repo) to ~/pingcloud/tenants/.
     If already cloned, pulls latest changes."""
     from .tools.repo import repo_clone as _repo_clone
 
@@ -427,8 +427,8 @@ def repo_clone(tenant: str) -> str:
 
 @mcp.tool()
 @log_tool_call
-def csr_read(tenant: str, environment: str, path: str) -> str:
-    """Read a file from the tenant's cluster-state-repo at the env branch (origin/<env-branch>).
+def config_read(tenant: str, environment: str, path: str) -> str:
+    """Read a file from the tenant's config-repo at the env branch (origin/<env-branch>).
 
     Use this to inspect ACTUAL CSR state — what's currently in custom-patches.yaml,
     sealed-secrets.yaml, base/env_vars, the kustomization for a particular component,
@@ -483,7 +483,7 @@ def csr_read(tenant: str, environment: str, path: str) -> str:
 
 @mcp.tool()
 @log_tool_call
-def csr_list(tenant: str, environment: str, path: str = "") -> str:
+def config_list(tenant: str, environment: str, path: str = "") -> str:
     """List files/directories at a path in the tenant's CSR at the env branch.
 
     Use this to discover what files/resources exist before deciding what to read or
@@ -570,7 +570,7 @@ def repo_changelog(repo_path: str, from_ref: str, to_ref: str) -> str:
 
 @mcp.tool()
 @log_tool_call
-def csr_render(
+def config_render(
     tenant: str,
     environment: str,
     target: str = "all",
@@ -578,7 +578,7 @@ def csr_render(
 ) -> str:
     """Render a tenant's CSR manifests (kustomize + helm) and return metadata.
 
-    Renders the tenant's cluster-state-repo at origin/<env-branch> using the
+    Renders the tenant's config-repo at origin/<env-branch> using the
     same kustomize+helm pipeline as the upgrade-assistant. Downloads kustomize
     and helm binaries on first call if they're not already cached.
 
@@ -715,7 +715,7 @@ def csr_render(
 
 @mcp.tool()
 @log_tool_call
-def csr_render_resource(
+def config_render_resource(
     tenant: str,
     environment: str,
     kind: str,
@@ -1037,7 +1037,7 @@ def patch_kust(
     # NOTE: `patch_file` must be a path to a kustomization YAML file the caller
     # has already constructed — NOT a bundled template name (bundled templates under
     # p1as/patches/ have been removed). Construct kust patches from actual CSR state
-    # via csr_read before writing the final YAML with the Edit tool (Workflow B).
+    # via config_read before writing the final YAML with the Edit tool (Workflow B).
     skip_checks: list[str] | None = None,
     git_message: str | None = None,
 ) -> str:
@@ -1075,9 +1075,9 @@ def patch_custom(
     NotImplementedError. Do NOT pass a bare template filename to patch_file.
 
     CORRECT APPROACH for any custom patch — follow CLAUDE.md Workflow B:
-      1. Call csr_read(tenant, env, 'k8s-configs/base/custom-patches.yaml') to
+      1. Call config_read(tenant, env, 'k8s-configs/base/custom-patches.yaml') to
          see existing patches.
-      2. Call csr_read for the resource being patched (ConfigMap, Deployment, etc.)
+      2. Call config_read for the resource being patched (ConfigMap, Deployment, etc.)
          to read its actual name, namespace, and existing data fields from the CSR.
          Never guess or use a bundled-template name as a substitute.
       3. Construct the patch YAML from what you actually read + the user's intent.
@@ -1143,12 +1143,21 @@ def get_references() -> str:
 
 
 # ---------------------------------------------------------------------------
+# Backward-compat aliases for renamed tools (Phase 3 of the OSS refactor).
+# Removal: next minor release. See gitops_mcp/_compat.py.
+# ---------------------------------------------------------------------------
+from ._compat import register_aliases as _register_aliases
+
+_register_aliases(mcp, globals())
+
+
+# ---------------------------------------------------------------------------
 # Entry point
 # ---------------------------------------------------------------------------
 
 
 def main():
-    """Run the P1AS MCP server (stdio transport)."""
+    """Run the gitops-mcp MCP server (stdio transport)."""
     mcp.run(transport="stdio")
 
 
