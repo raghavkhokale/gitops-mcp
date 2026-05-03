@@ -1,14 +1,14 @@
-"""p1as — CLI + MCP Server"""
+"""gitops-mcp — CLI + MCP Server."""
 from setuptools import setup, find_packages
 
 setup(
-    name="p1as",
+    name="gitops-mcp",
     version="0.1.24",
-    description="P1AS Platform — Unified CLI and MCP Server",
+    description="gitops-mcp — CLI + MCP server for approval-gated GitOps workflows.",
     packages=find_packages(),
     include_package_data=True,
     package_data={
-        "p1as": [
+        "gitops_mcp": [
             "config/*.yaml",
             "config/templates/init/*",
             "config/templates/init/.*",
@@ -52,9 +52,9 @@ setup(
     },
     entry_points={
         "console_scripts": [
-            "p1as=p1as.main:cli",
-            "p1as-cli=p1as.cli:ops",
-            "p1as-server=p1as.server:main",
+            "gitops-mcp=gitops_mcp.main:cli",
+            "gitops-mcp-ops=gitops_mcp.cli:ops",
+            "gitops-mcp-server=gitops_mcp.server:main",
         ],
     },
     python_requires=">=3.11",

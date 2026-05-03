@@ -12,7 +12,7 @@ from pathlib import Path
 import pytest
 import yaml
 
-from p1as.config import (
+from gitops_mcp.config import (
     Config,
     load_config,
     load_config_from,

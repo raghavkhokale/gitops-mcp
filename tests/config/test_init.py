@@ -13,8 +13,8 @@ import pytest
 import yaml
 from click.testing import CliRunner
 
-from p1as.config import load_config_from
-from p1as.config.init import init_command
+from gitops_mcp.config import load_config_from
+from gitops_mcp.config.init import init_command
 
 FIXTURES = Path(__file__).parent.parent / "fixtures" / "config"
 
@@ -104,7 +104,7 @@ def test_mcp_json_is_valid_json_with_renamed_server(tmp_path):
     assert "mcpServers" in payload
     assert "p1as" in payload["mcpServers"]
     server = payload["mcpServers"]["p1as"]
-    assert server["command"] == "p1as-server"
+    assert server["command"] == "gitops-mcp-server"
     # Cluster category disabled in fixture → propagated to env var.
     assert server["env"]["GITOPS_DISABLED_CATEGORIES"] == "cluster"
 

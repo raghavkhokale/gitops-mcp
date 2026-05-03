@@ -5,11 +5,11 @@ from __future__ import annotations
 import unittest
 from unittest.mock import MagicMock, patch
 
-from p1as.tools._approval import _store, execute_confirmed
+from gitops_mcp.tools._approval import _store, execute_confirmed
 
 
 def _clear_store():
-    with __import__("p1as.tools._approval", fromlist=["_lock", "_store"])._lock:
+    with __import__("gitops_mcp.tools._approval", fromlist=["_lock", "_store"])._lock:
         _store.clear()
 
 
@@ -17,22 +17,22 @@ class TestPatchKustApproval(unittest.TestCase):
     def setUp(self):
         _clear_store()
 
-    @patch("p1as.tools.patch._approval.register_pending", wraps=None)
+    @patch("gitops_mcp.tools.patch._approval.register_pending", wraps=None)
     def test_patch_kust_returns_awaiting_approval(self, _mock):
-        from p1as.tools.patch import patch_kust
+        from gitops_mcp.tools.patch import patch_kust
 
         result = patch_kust("axa", "dev", "my-patch.yaml")
         self.assertEqual(result["status"], "awaiting_approval")
 
     def test_patch_kust_registers_in_approval_store(self):
-        from p1as.tools.patch import patch_kust
+        from gitops_mcp.tools.patch import patch_kust
 
         result = patch_kust("axa", "dev", "my-patch.yaml")
         exec_id = result["execution_id"]
         self.assertIn(exec_id, _store)
 
     def test_patch_kust_includes_warning_in_preview(self):
-        from p1as.tools.patch import patch_kust
+        from gitops_mcp.tools.patch import patch_kust
 
         result = patch_kust("axa", "dev", "my-patch.yaml")
         self.assertIn("warning", result)
@@ -42,7 +42,7 @@ class TestPatchKustApproval(unittest.TestCase):
             execute_confirmed("no-such-kust-id")
 
     def test_patch_kust_confirm_runs_callable(self):
-        from p1as.tools.patch import patch_kust
+        from gitops_mcp.tools.patch import patch_kust
 
         result = patch_kust("axa", "dev", "my-patch.yaml")
         exec_id = result["execution_id"]
@@ -54,7 +54,7 @@ class TestPatchKustApproval(unittest.TestCase):
         self.assertEqual(confirm["status"], "applied")
 
     def test_patch_kust_double_confirm_raises(self):
-        from p1as.tools.patch import patch_kust
+        from gitops_mcp.tools.patch import patch_kust
 
         result = patch_kust("axa", "dev", "my-patch.yaml")
         exec_id = result["execution_id"]
@@ -70,13 +70,13 @@ class TestPatchCustomApproval(unittest.TestCase):
         _clear_store()
 
     def test_patch_custom_returns_awaiting_approval(self):
-        from p1as.tools.patch import patch_custom
+        from gitops_mcp.tools.patch import patch_custom
 
         result = patch_custom("axa", "dev", "my-custom-patch.yaml", {"KEY": "value"})
         self.assertEqual(result["status"], "awaiting_approval")
 
     def test_patch_custom_registers_in_approval_store(self):
-        from p1as.tools.patch import patch_custom
+        from gitops_mcp.tools.patch import patch_custom
 
         result = patch_custom("axa", "dev", "my-custom-patch.yaml")
         exec_id = result["execution_id"]
@@ -87,7 +87,7 @@ class TestPatchCustomApproval(unittest.TestCase):
         in the preview rather than echoing template_args back.  The old 'template_args'
         key no longer exists in the result — bundled-template variable substitution has
         been removed (Phase 2 refactor)."""
-        from p1as.tools.patch import patch_custom
+        from gitops_mcp.tools.patch import patch_custom
 
         result = patch_custom("axa", "dev", "my-patch.yaml", {"REPLICAS": "3"})
         # template_args field has been removed — patch_args are ignored
@@ -96,7 +96,7 @@ class TestPatchCustomApproval(unittest.TestCase):
         self.assertIn("deprecation_warning", result)
 
     def test_patch_custom_confirm_runs_callable(self):
-        from p1as.tools.patch import patch_custom
+        from gitops_mcp.tools.patch import patch_custom
 
         result = patch_custom("axa", "dev", "my-custom-patch.yaml")
         exec_id = result["execution_id"]
@@ -110,7 +110,7 @@ class TestPatchCustomApproval(unittest.TestCase):
         name. The preview is returned (awaiting_approval) but calling the confirmed
         callable raises NotImplementedError — verifying the template-codepath is gone.
         Phase 2 refactor: bundled templates removed, confirm step rejects template names."""
-        from p1as.tools.patch import patch_custom
+        from gitops_mcp.tools.patch import patch_custom
 
         # Bare filename — looks like a bundled template name
         result = patch_custom("axa", "dev", "ingress-public-proxy-buffer-size-custom-patch.yaml")
@@ -126,7 +126,7 @@ class TestPatchCustomApproval(unittest.TestCase):
     def test_patch_custom_no_template_args_field_in_result(self):
         """The old 'template_args' key is no longer present in patch_custom results.
         Phase 2 refactor removed template-arg echo-back from the preview dict."""
-        from p1as.tools.patch import patch_custom
+        from gitops_mcp.tools.patch import patch_custom
 
         result = patch_custom("axa", "dev", "my-custom-patch.yaml")
         self.assertNotIn("template_args", result)

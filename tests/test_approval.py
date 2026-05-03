@@ -7,7 +7,7 @@ import time
 import unittest
 from unittest.mock import patch as mock_patch
 
-from p1as.tools._approval import (
+from gitops_mcp.tools._approval import (
     _evict_expired,
     _store,
     execute_confirmed,
@@ -37,7 +37,7 @@ def _raising():
 class TestRegisterAndConfirmHappyPath(unittest.TestCase):
     def setUp(self):
         # Clear the shared store between tests
-        with __import__("p1as.tools._approval", fromlist=["_lock", "_store"])._lock:
+        with __import__("gitops_mcp.tools._approval", fromlist=["_lock", "_store"])._lock:
             _store.clear()
 
     def test_register_returns_string_id(self):
@@ -74,7 +74,7 @@ class TestRegisterAndConfirmHappyPath(unittest.TestCase):
 
 class TestDoubleConfirmRaises(unittest.TestCase):
     def setUp(self):
-        with __import__("p1as.tools._approval", fromlist=["_lock", "_store"])._lock:
+        with __import__("gitops_mcp.tools._approval", fromlist=["_lock", "_store"])._lock:
             _store.clear()
 
     def test_double_confirm_raises_key_error(self):
@@ -95,7 +95,7 @@ class TestDoubleConfirmRaises(unittest.TestCase):
 
 class TestUnknownIdRaises(unittest.TestCase):
     def setUp(self):
-        with __import__("p1as.tools._approval", fromlist=["_lock", "_store"])._lock:
+        with __import__("gitops_mcp.tools._approval", fromlist=["_lock", "_store"])._lock:
             _store.clear()
 
     def test_unknown_id_raises(self):
@@ -113,7 +113,7 @@ class TestUnknownIdRaises(unittest.TestCase):
 
 class TestTTLExpiry(unittest.TestCase):
     def setUp(self):
-        with __import__("p1as.tools._approval", fromlist=["_lock", "_store"])._lock:
+        with __import__("gitops_mcp.tools._approval", fromlist=["_lock", "_store"])._lock:
             _store.clear()
 
     def test_expired_entry_raises(self):
@@ -151,7 +151,7 @@ class TestTTLExpiry(unittest.TestCase):
 
 class TestGetPending(unittest.TestCase):
     def setUp(self):
-        with __import__("p1as.tools._approval", fromlist=["_lock", "_store"])._lock:
+        with __import__("gitops_mcp.tools._approval", fromlist=["_lock", "_store"])._lock:
             _store.clear()
 
     def test_get_pending_returns_preview(self):
@@ -176,11 +176,11 @@ class TestGetPending(unittest.TestCase):
 
 class TestAuditLogging(unittest.TestCase):
     def setUp(self):
-        with __import__("p1as.tools._approval", fromlist=["_lock", "_store"])._lock:
+        with __import__("gitops_mcp.tools._approval", fromlist=["_lock", "_store"])._lock:
             _store.clear()
 
     def test_confirmed_execution_is_logged(self):
-        import p1as.tools._approval as _approval_mod
+        import gitops_mcp.tools._approval as _approval_mod
 
         exec_id = register_pending(_noop, {"action": "logged_test"})
         with mock_patch.object(_approval_mod.audit_log, "info") as mock_info:
@@ -195,7 +195,7 @@ class TestThreadSafety(unittest.TestCase):
     """Smoke test: concurrent registrations and confirmations don't corrupt state."""
 
     def setUp(self):
-        with __import__("p1as.tools._approval", fromlist=["_lock", "_store"])._lock:
+        with __import__("gitops_mcp.tools._approval", fromlist=["_lock", "_store"])._lock:
             _store.clear()
 
     def test_concurrent_register_and_confirm(self):
