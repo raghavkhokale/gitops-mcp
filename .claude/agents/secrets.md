@@ -41,7 +41,7 @@ IN_SYNC | ACTION_NEEDED
 
 ## Current Secrets
 [For each: name, namespace, type, expiry — each row tagged with source, e.g.
- (from `mcp__server__secret_list(deloitte, dev)` at branch_read=origin/dev)]
+ (from `mcp__server__secret_list(tenant-a, dev)` at branch_read=origin/dev)]
 
 ## Expiring / Action-Needed
 [Each entry with the source that revealed expiry — file path or kubectl output the user pasted]

@@ -1,0 +1,6 @@
+{
+  "tenant-a-us1": "https://docs.example.com/tenants/tenant-a-us1-runbook",
+  "tenant-a-eu1": "https://docs.example.com/tenants/tenant-a-eu1-runbook",
+  "tenant-b-us1": "https://docs.example.com/tenants/tenant-b-runbook",
+  "tenant-c-eu2": "https://docs.example.com/tenants/tenant-c-runbook"
+}

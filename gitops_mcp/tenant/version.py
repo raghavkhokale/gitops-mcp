@@ -6,7 +6,7 @@ from click import echo
 from gitops_mcp.utils.common import get_config
 
 class Version:
-    """ EKS and Beluga versions for tenant environments """
+    """ EKS and platform versions for tenant environments """
     def __init__(self, tenant_name: str, region_code: str, environment_types: list[str]=None)-> None:
         self.tenant_name: str = tenant_name
         self.region_code: str = region_code

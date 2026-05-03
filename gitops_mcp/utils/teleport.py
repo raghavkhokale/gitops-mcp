@@ -36,7 +36,7 @@ def prompt_for_login():
             print("⚠️  No active Teleport session found.")
             print("👉 Please run the following from your host machine:")
             print(
-                "   tsh login --proxy=teleport.auth.forgeblocks.com:443 teleport.auth.forgeblocks.com --auth=PingOne"
+                "   tsh login --proxy=<teleport-proxy>:443 <teleport-proxy> --auth=SSO"
             )
             print()
 
@@ -61,7 +61,7 @@ def wait_for_tsh_session():
 
 def proxy_login():
     """Login to Teleport proxy"""
-    tsh_login = "tsh login --proxy=teleport.auth.forgeblocks.com:443 teleport.auth.forgeblocks.com --auth=PingOne"
+    tsh_login = "tsh login --proxy=<teleport-proxy>:443 <teleport-proxy> --auth=SSO"
     run_command(tsh_login)
 
 

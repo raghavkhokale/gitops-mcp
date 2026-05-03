@@ -92,7 +92,7 @@ def cluster_connect(tenant: str, environment: str, region: str | None = None) ->
         )
         if status_code != 0 or "logged in as" not in status_output.lower():
             run_cmd(
-                "tsh login --proxy=teleport.auth.forgeblocks.com:443 teleport.auth.forgeblocks.com --auth=PingOne",
+                "tsh login --proxy=<teleport-proxy>:443 <teleport-proxy> --auth=SSO",
                 abort_on_error=False,
             )
             # Verify login succeeded

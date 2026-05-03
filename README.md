@@ -138,8 +138,8 @@ See [`SETUP.md`](SETUP.md) for the full onboarding flow including troubleshootin
 
 **Day-to-day usage:**
 
-- **In Claude Code** — invoke any of the workflow skills (`/p1as:patch`, `/p1as:rotate-secrets`, `/p1as:do`, etc.) or address a specialist agent (`@"p1as:secrets (agent)"`). Skills are also auto-loaded by Claude when relevant — you can just describe what you want ("show me known gotchas for deloitte") without remembering a slash command. Additional skills/agents become available when you enable a gated category (see [Feature gates](#feature-gates--enabling-and-disabling-categories)).
-- **From the terminal** — use `p1as <subcommand>` for scripting (e.g., `p1as customer status -c deloitte -e dev`).
+- **In Claude Code** — invoke any of the workflow skills (`/p1as:patch`, `/p1as:rotate-secrets`, `/p1as:do`, etc.) or address a specialist agent (`@"p1as:secrets (agent)"`). Skills are also auto-loaded by Claude when relevant — you can just describe what you want ("show me known gotchas for tenant-a") without remembering a slash command. Additional skills/agents become available when you enable a gated category (see [Feature gates](#feature-gates--enabling-and-disabling-categories)).
+- **From the terminal** — use `p1as <subcommand>` for scripting (e.g., `p1as customer status -c tenant-a -e dev`).
 - **Stay authenticated** with whatever auth providers your enabled categories require (see [Feature gates](#feature-gates--enabling-and-disabling-categories) for which categories are on). Atlassian auth is always required for Jira/Confluence work.
 - **Run destructive operations yourself** — the AI surface is read-only by policy (see [CLAUDE.md](CLAUDE.md) safety rules). For mutations, Claude will produce the exact command for you to copy/paste; run it via the standalone `p1as` CLI.
 
@@ -155,7 +155,7 @@ See [`SETUP.md`](SETUP.md) for the full onboarding flow including troubleshootin
 **Auto-loaded skill — just describe what you want:**
 
 ```
-> what known gotchas does deloitte have?
+> what known gotchas does tenant-a have?
 ```
 Claude auto-loads the `customer-gotchas` skill and pulls the gotcha list from Confluence.
 
@@ -167,8 +167,8 @@ Claude auto-loads `customer-list` and calls the right tool with the region filte
 **Explicit slash command — when you know exactly what you want:**
 
 ```
-/p1as:patch deloitte dev
-/p1as:rotate-secrets deloitte dev
+/p1as:patch tenant-a dev
+/p1as:rotate-secrets tenant-a dev
 /p1as:feedback the docs-search skill returned a stale page for FOO
 /p1as:resume
 ```
@@ -176,21 +176,21 @@ Claude auto-loads `customer-list` and calls the right tool with the region filte
 **Specialist agent — for isolated heavy work:**
 
 ```
-@"p1as:secrets (agent)" list sealed secrets in deloitte-dev and flag any expiring in the next 30 days
+@"p1as:secrets (agent)" list sealed secrets in tenant-a-dev and flag any expiring in the next 30 days
 ```
 The agent runs in its own context window. Returns a focused summary; the underlying detail never enters your main session.
 
 **The router — when you don't know which skill fits:**
 
 ```
-/p1as:do show me the latest known issues for deloitte-dev and tell me if there's an existing Jira ticket
+/p1as:do show me the latest known issues for tenant-a-dev and tell me if there's an existing Jira ticket
 ```
 The `do` skill classifies the prompt and dispatches to the right combination of skills (e.g. `customer-gotchas` for known issues + Polaris's Atlassian MCP for Jira correlation).
 
 **Read-only by design — destructive ops produce commands, not actions:**
 
 ```
-> rotate the cert-host secret for deloitte-dev
+> rotate the cert-host secret for tenant-a-dev
 ```
 Claude will NOT execute the rotation. It will produce the exact `p1as` CLI command for you to copy and run yourself. See [CLAUDE.md](CLAUDE.md) for the full read-only policy.
 
@@ -207,16 +207,16 @@ p1as customer list
 p1as customer list --region eu-central
 
 # List sealed secrets in an env (reads from cluster-state-repo, no live cluster)
-p1as secret list -c deloitte -e dev
+p1as secret list -c tenant-a -e dev
 
 # List current patches
-p1as patch list -c deloitte -e dev
+p1as patch list -c tenant-a -e dev
 
 # Get known gotchas for a customer (from Confluence)
-p1as customer gotchas -c deloitte
+p1as customer gotchas -c tenant-a
 
 # List customer environments
-p1as customer envs -c deloitte
+p1as customer envs -c tenant-a
 ```
 
 The CLI also exposes the gated subcommands (e.g. `p1as cluster ...`, `p1as drift ...`) — they error out with a clear message if their parent category is disabled.

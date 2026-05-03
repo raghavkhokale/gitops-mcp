@@ -22,7 +22,7 @@ LOCAL_CUSTOMERS_ROOT = Path.home() / "pingcloud" / "tenants"
 # No persistent cache — repos are cloned into a temp directory per run
 # and cleaned up afterwards.
 
-GITLAB_CORP = "gitlab.corp.pingidentity.com"
+GITLAB_CORP = "<git-host>"
 PROFILE_REPO_HOSTS = [
     "profiles.devops.ping.cloud",       # GA
     "profiles.devops-qa.ping.cloud",    # QA
@@ -151,8 +151,8 @@ def discover_referenced_repos(
                 continue
             if "gitlab" not in ssh_url.lower() and "github" not in ssh_url.lower():
                 continue
-            # Remap github.com/pingidentity/* to gitlab.corp (canonical source)
-            if "github.com/pingidentity/" in ssh_url:
+            # Remap github.com/<your-org>/* to gitlab.corp (canonical source)
+            if "github.com/<your-org>/" in ssh_url:
                 repo_name = _repo_name_from_url(ssh_url)
                 ssh_url = (
                     f"ssh://git@{GITLAB_CORP}/ping-cloud-private-tenant/"
@@ -209,7 +209,7 @@ def ensure_repo(spec: RepoSpec, status_callback=None) -> bool:
     # 1. If the canonical URL is on github.com, prefer the GitLab mirror
     # 2. Include any fallback URLs from the spec
     urls_to_try = [spec.remote_url]
-    if "github.com/pingidentity/" in spec.remote_url:
+    if "github.com/<your-org>/" in spec.remote_url:
         repo_name = _repo_name_from_url(spec.remote_url)
         gitlab_mirror = (
             f"ssh://git@{GITLAB_CORP}/ping-cloud-private-tenant/"

@@ -21,20 +21,20 @@ class TestPatchKustApproval(unittest.TestCase):
     def test_patch_kust_returns_awaiting_approval(self, _mock):
         from gitops_mcp.tools.patch import patch_kust
 
-        result = patch_kust("axa", "dev", "my-patch.yaml")
+        result = patch_kust("tenant-a", "dev", "my-patch.yaml")
         self.assertEqual(result["status"], "awaiting_approval")
 
     def test_patch_kust_registers_in_approval_store(self):
         from gitops_mcp.tools.patch import patch_kust
 
-        result = patch_kust("axa", "dev", "my-patch.yaml")
+        result = patch_kust("tenant-a", "dev", "my-patch.yaml")
         exec_id = result["execution_id"]
         self.assertIn(exec_id, _store)
 
     def test_patch_kust_includes_warning_in_preview(self):
         from gitops_mcp.tools.patch import patch_kust
 
-        result = patch_kust("axa", "dev", "my-patch.yaml")
+        result = patch_kust("tenant-a", "dev", "my-patch.yaml")
         self.assertIn("warning", result)
 
     def test_patch_kust_confirm_via_approval_unknown_id(self):
@@ -44,7 +44,7 @@ class TestPatchKustApproval(unittest.TestCase):
     def test_patch_kust_confirm_runs_callable(self):
         from gitops_mcp.tools.patch import patch_kust
 
-        result = patch_kust("axa", "dev", "my-patch.yaml")
+        result = patch_kust("tenant-a", "dev", "my-patch.yaml")
         exec_id = result["execution_id"]
 
         # Stub out the callable to avoid real env/patch calls
@@ -56,7 +56,7 @@ class TestPatchKustApproval(unittest.TestCase):
     def test_patch_kust_double_confirm_raises(self):
         from gitops_mcp.tools.patch import patch_kust
 
-        result = patch_kust("axa", "dev", "my-patch.yaml")
+        result = patch_kust("tenant-a", "dev", "my-patch.yaml")
         exec_id = result["execution_id"]
         _store[exec_id]["callable"] = lambda: {"status": "applied"}
 
@@ -72,13 +72,13 @@ class TestPatchCustomApproval(unittest.TestCase):
     def test_patch_custom_returns_awaiting_approval(self):
         from gitops_mcp.tools.patch import patch_custom
 
-        result = patch_custom("axa", "dev", "my-custom-patch.yaml", {"KEY": "value"})
+        result = patch_custom("tenant-a", "dev", "my-custom-patch.yaml", {"KEY": "value"})
         self.assertEqual(result["status"], "awaiting_approval")
 
     def test_patch_custom_registers_in_approval_store(self):
         from gitops_mcp.tools.patch import patch_custom
 
-        result = patch_custom("axa", "dev", "my-custom-patch.yaml")
+        result = patch_custom("tenant-a", "dev", "my-custom-patch.yaml")
         exec_id = result["execution_id"]
         self.assertIn(exec_id, _store)
 
@@ -89,7 +89,7 @@ class TestPatchCustomApproval(unittest.TestCase):
         been removed (Phase 2 refactor)."""
         from gitops_mcp.tools.patch import patch_custom
 
-        result = patch_custom("axa", "dev", "my-patch.yaml", {"REPLICAS": "3"})
+        result = patch_custom("tenant-a", "dev", "my-patch.yaml", {"REPLICAS": "3"})
         # template_args field has been removed — patch_args are ignored
         self.assertNotIn("template_args", result)
         # A deprecation warning is surfaced when patch_args are passed
@@ -98,7 +98,7 @@ class TestPatchCustomApproval(unittest.TestCase):
     def test_patch_custom_confirm_runs_callable(self):
         from gitops_mcp.tools.patch import patch_custom
 
-        result = patch_custom("axa", "dev", "my-custom-patch.yaml")
+        result = patch_custom("tenant-a", "dev", "my-custom-patch.yaml")
         exec_id = result["execution_id"]
         _store[exec_id]["callable"] = lambda: {"status": "applied"}
 
@@ -113,7 +113,7 @@ class TestPatchCustomApproval(unittest.TestCase):
         from gitops_mcp.tools.patch import patch_custom
 
         # Bare filename — looks like a bundled template name
-        result = patch_custom("axa", "dev", "ingress-public-proxy-buffer-size-custom-patch.yaml")
+        result = patch_custom("tenant-a", "dev", "ingress-public-proxy-buffer-size-custom-patch.yaml")
         self.assertEqual(result["status"], "awaiting_approval")
         # Warning should mention deprecation
         self.assertIn("DEPRECATED", result["warning"])
@@ -128,5 +128,5 @@ class TestPatchCustomApproval(unittest.TestCase):
         Phase 2 refactor removed template-arg echo-back from the preview dict."""
         from gitops_mcp.tools.patch import patch_custom
 
-        result = patch_custom("axa", "dev", "my-custom-patch.yaml")
+        result = patch_custom("tenant-a", "dev", "my-custom-patch.yaml")
         self.assertNotIn("template_args", result)

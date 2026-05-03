@@ -7,7 +7,7 @@ class SecretServer:
 
     def __init__(self):
         self.timeout: int = 30
-        self.base_url: str = "https://pingidentity.secretservercloud.com"
+        self.base_url: str = "<secret-server-url>"
         self.token: str = self._get_access_token()
 
     def _get_access_token(self) -> str:

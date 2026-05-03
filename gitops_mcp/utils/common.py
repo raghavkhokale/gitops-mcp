@@ -320,7 +320,7 @@ def replace_text(file: Path | str, src: str, dst: str)-> str:
 def is_vpn_connected()-> None:
     """ Check if user is connected to VPN """
     try:
-        gethostbyname('gitlab.corp.pingidentity.com')
+        gethostbyname('<git-host>')
     except gaierror:
         secho('\nError: Please connect to the VPN!', fg='bright_red')
         raise Abort()

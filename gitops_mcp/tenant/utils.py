@@ -14,9 +14,9 @@ from gitops_mcp.tenant.version import Version
 from gitops_mcp.secret.custom_secret import CustomSecret
 
 def enable_sso_to_org(environment: Environment)-> None:
-    """ Enable PingOne to gitops-mcp SSO """
+    """ Enable SSO to gitops-mcp SSO """
 
-    echo(f"\nEnabling SSO from PingOne to gitops-mcp for {style(environment, fg='green')}...\n")
+    echo(f"\nEnabling SSO from SSO to gitops-mcp for {style(environment, fg='green')}...\n")
 
     secrets = {'CLIENT_ID': '', 'CLIENT_SECRET': '', 'DISPLAY_NAME': '', 'ISSUER': ''}
     for key, _ in secrets.items():

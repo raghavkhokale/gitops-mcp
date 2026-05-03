@@ -345,8 +345,8 @@ def _extract_gitlab_host_and_project(remote_url: str) -> tuple[str | None, str |
     """Extract the GitLab host and project path from a remote URL.
 
     Handles formats:
-        git@gitlab.corp.pingidentity.com:group/subgroup/repo.git
-        ssh://git@gitlab.corp.pingidentity.com/group/subgroup/repo.git
+        git@<git-host>:group/subgroup/repo.git
+        ssh://git@<git-host>/group/subgroup/repo.git
         https://profiles.devops.ping.cloud/group/subgroup/repo.git
     """
     # SCP-style: git@host:path.git

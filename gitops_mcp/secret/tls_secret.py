@@ -37,7 +37,7 @@ class TlsSecret:
         if self.sealed_filepath.is_file():
             return read_yaml(self.sealed_filepath)['metadata']['name']
 
-        return prompt(text='Secret name', default=self.sealed_filepath.stem.replace('sealed-', 'acme-')).strip()
+        return prompt(text='Secret name', default=self.sealed_filepath.stem.replace('sealed-', 'tenant-b-')).strip()
 
     def _get_common_name(self) -> str:
         """ Get CN (common name) from the certificate """

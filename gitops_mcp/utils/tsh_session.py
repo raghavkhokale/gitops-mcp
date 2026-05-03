@@ -26,8 +26,8 @@ class TshSession:
         return code == 0 and "logged in as" in output.lower() and "error" not in output
 
     def login(self):
-        """ Login to the TSH proxy using PingOne authentication. """
-        run_cmd("tsh login --proxy=teleport.auth.forgeblocks.com:443 teleport.auth.forgeblocks.com --auth=PingOne", debug=self.debug)
+        """ Login to the TSH proxy using SSO authentication. """
+        run_cmd("tsh login --proxy=<teleport-proxy>:443 <teleport-proxy> --auth=SSO", debug=self.debug)
 
     def logout(self):
         """ Logout from the TSH proxy. """

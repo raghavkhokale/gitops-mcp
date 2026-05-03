@@ -68,7 +68,7 @@ class Provisioning:
         if self.environment.is_karpenter_enabled:
             echo(
                 f"{style('Warn: Karpenter is enabled for this environment', fg='yellow')}. Pls apply the karpenter patches from the following url:\n" +
-                "https://pingidentity.atlassian.net/wiki/spaces/PDA/pages/251527376/Patch+the+PGO+manifest+to+deploy+on+nodes+provisioned+by+Karpenter.\n"
+                "<knowledge-base-url>/wiki/spaces/PDA/pages/251527376/Patch+the+PGO+manifest+to+deploy+on+nodes+provisioned+by+Karpenter.\n"
             )
 
             raise Abort()

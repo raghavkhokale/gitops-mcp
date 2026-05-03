@@ -1,0 +1,182 @@
+{
+  "rules": [
+    "ALWAYS call p1as_query first with the user's original question before using other tools.",
+    "For any destructive operation (create, update, delete, patch, push), present the exact commands to the user and ask for confirmation before proceeding.",
+    "Use Glean MCP for searching Confluence, Jira, and Google Drive. Do NOT use the Atlassian MCP.",
+    "Before reading any local git repo, run git pull or git fetch to ensure it is in sync with the remote."
+  ],
+  "data_sources": {
+    "customer_spreadsheet": {
+      "url": "https://docs.google.com/spreadsheets/d/1LwJJOGVa-RDC-SeFFN-sMcG1S9iHrtfCwI4emPQJpWg/edit?usp=sharing",
+      "description": "The source of truth for all P1AS customer information. This is a Google Sheet.",
+      "contains": [
+        "Customer name and DNS name",
+        "Primary region (us1, us2, eu1, eu2, au1, au2, sg1, ca1)",
+        "Beluga platform version each environment is running",
+        "Environment status (active, decommissioned)",
+        "Customer type (GA, field, preview)"
+      ],
+      "how_to_access": "Use Glean MCP to read this spreadsheet. Search for 'P1AS customer list' or use the URL directly.",
+      "notes": "This is the ONLY source of truth for customer data. Do NOT use customers.yaml or any local file — it is stale and unreliable."
+    },
+    "customer_gotchas": {
+      "description": "Known upgrade issues and special considerations per customer, documented on Confluence wiki pages.",
+      "contains": [
+        "Customer-specific upgrade issues",
+        "Configuration quirks",
+        "Historical incident notes"
+      ],
+      "how_to_access": "Use the customer_gotchas tool. It maps customer-region keys (e.g. 'axa-eu1') to Confluence page URLs in space ST."
+    },
+    "glean": {
+      "url": "https://pingidentity-be.glean.com/mcp/default",
+      "description": "Enterprise search across all Ping Identity internal knowledge.",
+      "contains": [
+        "Confluence wiki pages",
+        "Jira tickets (both PDO and P1ASSD)",
+        "Google Drive documents and spreadsheets",
+        "Internal communications"
+      ],
+      "how_to_access": "Use Glean MCP tools (search, chat, read_document). Do NOT use Atlassian MCP."
+    }
+  },
+  "gitlab": {
+    "instances": {
+      "corp": {
+        "url": "https://gitlab.corp.pingidentity.com",
+        "description": "Primary GitLab — contains platform repos, beops-cli, and all cluster-state-repos",
+        "groups": ["ping-cloud-private-tenant", "pingcloudpt-customers"]
+      },
+      "profiles": {
+        "url": "https://profiles.devops.ping.cloud",
+        "description": "GitLab for GA customer profile-repos"
+      },
+      "profiles_qa": {
+        "url": "https://profiles.devops-qa.ping.cloud",
+        "description": "GitLab for field/preview customer profile-repos"
+      }
+    },
+    "repo_url_patterns": {
+      "ga_cluster_state_repo_1": "https://gitlab.corp.pingidentity.com/pingcloudpt-customers/ga-{primary_region}-{customer}/cluster-state-repo",
+      "ga_cluster_state_repo_2": "https://gitlab.corp.pingidentity.com/pingcloudpt-customers/{customer}/cluster-state-repo",
+      "ga_cluster_state_repo_3": "https://gitlab.corp.pingidentity.com/pingcloudpt-customers/{customer}-{primary_region}-ga/cluster-state-repo",
+      "field_cluster_state_repo": "https://gitlab.corp.pingidentity.com/pingcloudpt-customers/field-{primary_region}-{customer}/cluster-state-repo",
+      "preview_cluster_state_repo": "https://gitlab.corp.pingidentity.com/pingcloudpt-customers/preview-{primary_region}-{customer}/cluster-state-repo",
+      "ga_profile_repo": "https://profiles.devops.ping.cloud/pingone-advanced-services/ga-{primary_region}-{customer}/profile-repo",
+      "field_preview_profile_repo": "https://profiles.devops-qa.ping.cloud/pingone-advanced-services/ga-{primary_region}-{customer}/profile-repo"
+    },
+    "local_clones": {
+      "path": "~/pingcloud/customers/{customer}/cluster-state-repo",
+      "notes": "Not all engineers have all customer repos cloned. Always git pull or git fetch before reading a local repo."
+    }
+  },
+  "github": {
+    "org": "ping-rocks",
+    "url": "https://github.com/ping-rocks",
+    "description": "All GitLab repos will eventually migrate here",
+    "current_repos": ["p1as-mcp-ai-upgrade-assistant"],
+    "ssh_key": "~/.ssh/id_ed25519_github_pingcorp"
+  },
+  "kubernetes": {
+    "description": "P1AS customer clusters accessed via Teleport. All cluster commands go through kubectl (not argocd CLI, which requires separate auth).",
+    "cluster_query_notes": [
+      "Use kubectl for ALL cluster queries including ArgoCD resources (kubectl get apps -n argocd, not argocd app list).",
+      "The argocd CLI requires separate authentication and should NOT be used. Use kubectl to query ArgoCD resources directly.",
+      "If you don't know the namespace for a resource, run 'kubectl get ns' first or use '--all-namespaces'.",
+      "For AWS operations, use 'aws' CLI commands through cluster_query (e.g. 'aws eks describe-cluster')."
+    ],
+    "common_namespaces": {
+      "ping-cloud": "Main application namespace — PingFederate, PingDirectory, PingAccess, PingDataSync pods",
+      "argocd": "ArgoCD server and applications (use 'kubectl get apps -n argocd' for sync status)",
+      "ingress-nginx-public": "Public ingress controllers",
+      "ingress-nginx-private": "Private ingress controllers",
+      "elastic-stack-logging": "OpenSearch/Elasticsearch logging stack",
+      "cert-manager": "Certificate management",
+      "kube-system": "Core Kubernetes components",
+      "prometheus": "Prometheus monitoring",
+      "newrelic": "New Relic observability agents",
+      "external-dns": "External DNS management",
+      "health": "Health check endpoints",
+      "teleport": "Teleport agents",
+      "pod-reaper": "Pod cleanup automation",
+      "amazon-cloudwatch": "CloudWatch agents"
+    },
+    "common_resource_types": {
+      "apps": "ArgoCD Applications (namespace: argocd)",
+      "pods": "Running containers (namespace: usually ping-cloud)",
+      "statefulsets": "StatefulSets for PingDirectory, PingFederate (namespace: ping-cloud)",
+      "deployments": "Deployments (namespace: varies)",
+      "ingresses": "Ingress rules with hosts and paths (namespace: varies)",
+      "services": "Kubernetes services (namespace: varies)",
+      "configmaps": "Configuration data (namespace: varies)",
+      "secrets": "Secrets — names only, values redacted (namespace: varies)",
+      "hpa": "Horizontal Pod Autoscalers (namespace: ping-cloud)",
+      "pvc": "Persistent Volume Claims (namespace: varies)",
+      "nodes": "Cluster nodes (no namespace)",
+      "events": "Cluster events (namespace: varies or --all-namespaces)"
+    }
+  },
+  "teleport": {
+    "proxy": "teleport.auth.forgeblocks.com:443",
+    "auth": "PingOne SSO",
+    "commands": {
+      "login": "tsh login --proxy=teleport.auth.forgeblocks.com:443 teleport.auth.forgeblocks.com --auth=PingOne",
+      "kube_login": "tsh kube login {cluster_name}",
+      "list_clusters": "tsh kube ls --format json"
+    }
+  },
+  "aws": {
+    "auth": "saml2aws with PlatformAssumedRole",
+    "regions": {
+      "us1": "us-east-2",
+      "us2": "us-west-2",
+      "eu1": "eu-central-1",
+      "eu2": "eu-west-1",
+      "au1": "ap-southeast-2",
+      "au2": "ap-southeast-4",
+      "sg1": "ap-southeast-1",
+      "ca1": "ca-central-1"
+    },
+    "services_used": ["EKS", "EC2", "S3", "DynamoDB", "SSM Parameter Store", "Route53", "CodeCommit"]
+  },
+  "platform_tools": {
+    "kustomize": {
+      "<=v2.0": "5.0.3",
+      ">=v2.1": "5.5.0"
+    },
+    "helm": "3.17.3"
+  },
+  "environment_branches": {
+    "dev": "dev",
+    "test": "test",
+    "stage": "stage",
+    "prod": "master",
+    "customer-hub": "customer-hub"
+  },
+  "jira": {
+    "instances": {
+      "development": {
+        "url": "https://pingidentity.atlassian.net",
+        "project_key": "PDO",
+        "description": "Development tickets"
+      },
+      "support": {
+        "url": "https://pingidentitycollab.atlassian.net",
+        "project_key": "P1ASSD",
+        "description": "Support tickets"
+      }
+    },
+    "access": "Via Glean MCP — do not use Atlassian MCP or direct API unless specifically needed"
+  },
+  "confluence": {
+    "url": "https://pingidentity.atlassian.net/wiki",
+    "key_spaces": {
+      "ST": "Customer gotchas and upgrade notes"
+    },
+    "access": "Via Glean MCP — do not use Atlassian MCP or direct API unless specifically needed"
+  },
+  "copilot": {
+    "mcp_config": "~/.copilot/mcp-config.json",
+    "notes": "Use whatever models are available in Copilot. Do not hardcode model lists."
+  }
+}

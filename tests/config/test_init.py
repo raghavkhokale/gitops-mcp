@@ -74,7 +74,7 @@ def test_generated_gitops_yaml_round_trips(tmp_path):
 
 
 def test_acme_fixture_renders_minimal_scaffold(tmp_path):
-    target = tmp_path / "acme"
+    target = tmp_path / "tenant-b"
     code, _ = _run_init(
         [str(target), "--config-from", str(FIXTURES / "acme.yaml")]
     )

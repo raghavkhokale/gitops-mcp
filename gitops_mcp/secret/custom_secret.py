@@ -66,7 +66,7 @@ class CustomSecret:
         if self.sealed_yaml:
             return self.sealed_yaml['metadata']['name']
 
-        secret_name = f'{self.env.tenant_dir}-{self.product}-secrets' if self.product else self.sealed_filepath.stem.replace('sealed-', 'acme-')
+        secret_name = f'{self.env.tenant_dir}-{self.product}-secrets' if self.product else self.sealed_filepath.stem.replace('sealed-', 'tenant-b-')
         return prompt(text='Secret name', default=secret_name).strip()
 
     def _get_namespace(self)-> str:

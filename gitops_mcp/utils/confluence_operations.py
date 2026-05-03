@@ -9,7 +9,7 @@ import requests
 def initialize():
     global BASE_URL, USERNAME, API_TOKEN, auth
 
-    BASE_URL = "https://pingidentity.atlassian.net/wiki/rest/api"
+    BASE_URL = "<knowledge-base-url>/wiki/rest/api"
     USERNAME = os.environ.get("CONFLUENCE_USERNAME")
     API_TOKEN = os.environ.get("CONFLUENCE_API_TOKEN")
 

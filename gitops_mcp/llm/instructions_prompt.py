@@ -15,7 +15,7 @@ from pathlib import Path
 # The automation-script Confluence page is fixed per major.minor series.
 # Keyed by the target major.minor; add new entries when later series ship.
 _AUTOMATION_SCRIPT_PAGES: dict[str, str] = {
-    "2.1": "https://pingidentity.atlassian.net/wiki/spaces/PDA/pages/1668448495/Upgrade+2.1+Automation+Script",
+    "2.1": "<knowledge-base-url>/wiki/spaces/PDA/pages/1668448495/Upgrade+2.1+Automation+Script",
 }
 
 

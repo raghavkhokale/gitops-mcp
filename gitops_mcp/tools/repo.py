@@ -38,9 +38,9 @@ def repo_clone(tenant: str) -> dict:
 
                 # Try GA URL patterns
                 url_patterns = [
-                    f"git@gitlab.corp.pingidentity.com:pingcloudpt-tenants/ga-us1-{tenant}/{repo_name}.git",
-                    f"git@gitlab.corp.pingidentity.com:pingcloudpt-tenants/{tenant}/{repo_name}.git",
-                    f"git@gitlab.corp.pingidentity.com:pingcloudpt-tenants/{tenant}-us1-ga/{repo_name}.git",
+                    f"git@<git-host>:<config-repo-org>/ga-us1-{tenant}/{repo_name}.git",
+                    f"git@<git-host>:<config-repo-org>/{tenant}/{repo_name}.git",
+                    f"git@<git-host>:<config-repo-org>/{tenant}-us1-ga/{repo_name}.git",
                 ]
 
                 for url in url_patterns:

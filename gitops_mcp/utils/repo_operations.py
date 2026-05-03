@@ -1434,11 +1434,11 @@ def compare_path_against_repo(
     if repo_url is None:
         if os.path.isdir(_ms_dir):
             repo_url = (
-                f"git@gitlab.corp.pingidentity.com:ping-cloud-private-tenant/"
+                f"git@<git-host>:ping-cloud-private-tenant/"
                 f"{_MICROSERVICE_PREFIX}apps/{_MICROSERVICE_PREFIX}{product}.git"
             )
         else:
-            repo_url = "git@gitlab.corp.pingidentity.com:ping-cloud-private-tenant/ping-cloud-base.git"
+            repo_url = "git@<git-host>:ping-cloud-private-tenant/ping-cloud-base.git"
     if repo_path is None:
         if os.path.isdir(_ms_dir):
             if "pingaccess" in product:

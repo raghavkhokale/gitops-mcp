@@ -5,10 +5,10 @@ from iterfzf import iterfzf
 from click import echo, secho, style, Abort
 from gitops_mcp.utils.secret_server import SecretServer
 
-class PingOne:
-    """ PingOne class to interact with P14C """
+class SSO:
+    """ SSO class to interact with P14C """
 
-    # All the available environments (GA and Non-GA) in PingOne
+    # All the available environments (GA and Non-GA) in SSO
     env_names: list[str] = [
         "GA-CAP-US1", "GA-CAP-US2", "GA-CAP-EU1", "GA-CAP-EU2", "GA-CAP-AU1", "GA-CAP-AU2", "GA-CAP-SG1", "GA-CAP-CA1",
         "FIELD-CAP-US1", "PREVIEW-CAP-EU1", "PREVIEW-CAP"
@@ -29,12 +29,12 @@ class PingOne:
         self.populations: dict[str, dict] = self._get_populations()
 
     def _get_pingone_credentials(self)-> tuple[str, str, str]:
-        """ Get PingOne credentials from Secret Server. """
+        """ Get SSO credentials from Secret Server. """
 
         response = SecretServer().get_secret(self.secret_id)
         items = response.get("items", [])
         if not items or len(items) < 3:
-            secho("Invalid PingOne credentials format received from Secret Server.")
+            secho("Invalid SSO credentials format received from Secret Server.")
             raise Abort()
 
         # Extract Client ID, Client Secret, and Environment from the Server server response
@@ -50,9 +50,9 @@ class PingOne:
         return (creds["Client ID"], creds["Client Secret"], creds["Environment"])
 
     def _get_pingone_access_token(self)-> str:
-        """ Get PingOne API access token """
+        """ Get SSO API access token """
 
-        # Get the PingOne credentials from Secret Server
+        # Get the SSO credentials from Secret Server
         client_id, client_secret, env_id = self._get_pingone_credentials()
 
         url = f"{self.auth_url}/{env_id}/as/token"
@@ -87,7 +87,7 @@ class PingOne:
         raise Abort()
 
     def _get_environments(self)-> dict[str, str]:
-        """ Get all the environments in PingOne """
+        """ Get all the environments in SSO """
 
         response = get(url=f"{self.api_url}/environments", headers=self.auth_header, timeout=10)
         environments = self._get_data(response, "environments")
@@ -97,7 +97,7 @@ class PingOne:
         """ Get environment ID by name. """
 
         if env_name not in self.environments:
-            secho(f"Error: Environment {env_name!r} not found in PingOne environments.", fg='red')
+            secho(f"Error: Environment {env_name!r} not found in SSO environments.", fg='red')
             secho(f"Available environments: {', '.join(self.environments.keys())}", fg='yellow')
             raise Abort()
 
@@ -139,7 +139,7 @@ class PingOne:
         """ Select user to set population. """
 
         # If username is provided, use it to get the user, otherwise use the email to get the user
-        email = f"{getuser()}@pingidentity.com"
+        email = f"{getuser()}@example.com"
         users = self.get_user(username=username) if username else self.get_user(email=email)
 
         # Return the user that matches the username suffix based on the environment name
@@ -152,18 +152,18 @@ class PingOne:
         return next((u for u in users if u.get("username") == selected_user), None)
 
     def _select_population(self, population: str=None, current_population: str=None) -> str:
-        """ Select population from the available populations in a PingOne env. """
+        """ Select population from the available populations in a SSO env. """
 
-        # If population is provided and if it exists in PingOne environment, then return it
+        # If population is provided and if it exists in SSO environment, then return it
         if population in self.populations:
             return population
 
-        # Otherwise, prompt the user to select a population from a list of available populations in the PingOne environment
+        # Otherwise, prompt the user to select a population from a list of available populations in the SSO environment
         prompt_msg = f"[{self.env_name}] Select population {style(f'[current: {current_population}]', fg='cyan')}: "
         return iterfzf(sorted(self.populations.keys()), prompt=prompt_msg)
 
     def _set_population(self, user_id: str, population_id: str) -> None:
-        """ Set user population in a PingOne environment. """
+        """ Set user population in a SSO environment. """
 
         url = f"{self.api_url}/environments/{self.env_id}/users/{user_id}/population"
         response = put(url, headers=self.auth_header, json={"id": population_id}, timeout=30)
@@ -172,7 +172,7 @@ class PingOne:
             raise ValueError("Population ID mismatch in response.")
 
     def _set_tenant_id(self, user_id: str, tenant_id: str) -> None:
-        """ Set tenant Id for a user in a PingOne environment. """
+        """ Set tenant Id for a user in a SSO environment. """
 
         url = f"{self.api_url}/environments/{self.env_id}/users/{user_id}"
         response = patch(url, headers=self.auth_header, json={"tenants": tenant_id}, timeout=30)

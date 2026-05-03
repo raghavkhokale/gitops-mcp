@@ -5,11 +5,11 @@ Python functions in tools/ that the MCP server exposes — no LLM, no MCP
 protocol overhead.
 
 Usage:
-    gitops-mcp cluster connect -c axa -e dev
+    gitops-mcp cluster connect -c tenant-a -e dev
     gitops-mcp cluster query "kubectl get pods -n ping-cloud"
-    gitops-mcp secret list -c axa -e dev
-    gitops-mcp patch list -c axa -e dev
-    gitops-mcp drift detect -c axa -e dev
+    gitops-mcp secret list -c tenant-a -e dev
+    gitops-mcp patch list -c tenant-a -e dev
+    gitops-mcp drift detect -c tenant-a -e dev
 
 Output:
     Default is rich table/panel.  --json flag outputs raw JSON for scripting.

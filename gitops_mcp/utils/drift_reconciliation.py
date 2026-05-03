@@ -221,7 +221,7 @@ def update_variables():
 def sre_app_alerts():
     """
     Description: SRE SNS Topic Updates for Alerting
-    Ref: https://pingidentity.atlassian.net/wiki/spaces/PDA/pages/93162801/SRE+SNS+Topic+Updates+for+Alerting
+    Ref: <knowledge-base-url>/wiki/spaces/PDA/pages/93162801/SRE+SNS+Topic+Updates+for+Alerting
     Version: N/A (Added to all upgrades)
     """
     sreappalerts_sns_topics = {

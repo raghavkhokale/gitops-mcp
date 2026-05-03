@@ -30,18 +30,18 @@ class TestDriftReconcileApproval(unittest.TestCase):
 
         # Patch drift_detect to return no findings
         with patch("gitops_mcp.tools.drift.drift_detect", return_value={
-            "tenant": "axa", "environment": "dev",
+            "tenant": "tenant-a", "environment": "dev",
             "findings": [], "finding_count": 0,
             "csr_path": "/tmp/fake-csr",
         }):
-            result = drift_reconcile("axa", "dev")
+            result = drift_reconcile("tenant-a", "dev")
             self.assertEqual(result["status"], "clean")
 
     def test_reconcile_with_findings_returns_awaiting_approval(self):
         from gitops_mcp.tools.drift import drift_reconcile
 
         with patch("gitops_mcp.tools.drift.drift_detect", return_value={
-            "tenant": "axa", "environment": "dev",
+            "tenant": "tenant-a", "environment": "dev",
             "finding_count": 1,
             "csr_path": "/tmp/fake-csr",
             "findings": [{
@@ -51,14 +51,14 @@ class TestDriftReconcileApproval(unittest.TestCase):
                 "file": "/tmp/foo.old",
             }],
         }):
-            result = drift_reconcile("axa", "dev")
+            result = drift_reconcile("tenant-a", "dev")
             self.assertEqual(result["status"], "awaiting_approval")
 
     def test_reconcile_registers_in_approval_store(self):
         from gitops_mcp.tools.drift import drift_reconcile
 
         with patch("gitops_mcp.tools.drift.drift_detect", return_value={
-            "tenant": "axa", "environment": "dev",
+            "tenant": "tenant-a", "environment": "dev",
             "finding_count": 1,
             "csr_path": "/tmp/fake-csr",
             "findings": [{
@@ -68,7 +68,7 @@ class TestDriftReconcileApproval(unittest.TestCase):
                 "file": "/tmp/foo.old",
             }],
         }):
-            result = drift_reconcile("axa", "dev")
+            result = drift_reconcile("tenant-a", "dev")
             exec_id = result["execution_id"]
             self.assertIn(exec_id, _store)
 
@@ -81,7 +81,7 @@ class TestDriftReconcileApproval(unittest.TestCase):
         import subprocess
 
         with patch("gitops_mcp.tools.drift.drift_detect", return_value={
-            "tenant": "axa", "environment": "dev",
+            "tenant": "tenant-a", "environment": "dev",
             "finding_count": 1,
             "csr_path": "/tmp/fake-csr",
             "findings": [{
@@ -91,7 +91,7 @@ class TestDriftReconcileApproval(unittest.TestCase):
                 "file": "/tmp/foo.old",
             }],
         }):
-            result = drift_reconcile("axa", "dev")
+            result = drift_reconcile("tenant-a", "dev")
             exec_id = result["execution_id"]
 
         with patch("subprocess.run") as mock_run:
@@ -104,7 +104,7 @@ class TestDriftReconcileApproval(unittest.TestCase):
         from gitops_mcp.tools.drift import drift_reconcile
 
         with patch("gitops_mcp.tools.drift.drift_detect", return_value={
-            "tenant": "axa", "environment": "dev",
+            "tenant": "tenant-a", "environment": "dev",
             "finding_count": 1,
             "csr_path": "/tmp/fake-csr",
             "findings": [{
@@ -114,7 +114,7 @@ class TestDriftReconcileApproval(unittest.TestCase):
                 "file": "/tmp/foo.old",
             }],
         }):
-            result = drift_reconcile("axa", "dev")
+            result = drift_reconcile("tenant-a", "dev")
             exec_id = result["execution_id"]
 
         with patch("subprocess.run") as mock_run:

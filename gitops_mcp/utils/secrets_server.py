@@ -8,7 +8,7 @@ import os
 import requests
 
 global SECRET_SERVER_BASE_URL
-SECRET_SERVER_BASE_URL = "https://pingidentity.secretservercloud.com"
+SECRET_SERVER_BASE_URL = "<secret-server-url>"
 
 
 def initialize():

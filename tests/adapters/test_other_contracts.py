@@ -112,7 +112,7 @@ def test_github_issues_repo_extracted_from_base_url():
                 instances=[
                     TicketInstance(
                         name="default",
-                        base_url="https://github.com/acme/platform/issues",
+                        base_url="https://github.com/tenant-b/platform/issues",
                     )
                 ],
             )
@@ -120,7 +120,7 @@ def test_github_issues_repo_extracted_from_base_url():
     )
     a = gh_issues_mod.GitHubIssuesAdapter(cfg)
     # _repo strips a trailing /issues for the user's convenience
-    assert a._repo(cfg.knowledge.tickets.instances[0]) == "acme/platform"
+    assert a._repo(cfg.knowledge.tickets.instances[0]) == "tenant-b/platform"
 
 
 def test_jira_picks_first_instance_when_unspecified():

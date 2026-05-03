@@ -74,14 +74,14 @@ def adapter_factory(request):
 
 def test_branch_for_env_returns_mapped_branch(adapter_factory):
     provider, cls, base = adapter_factory
-    a = cls(_cfg(provider=provider, base_url=base, org="acme"))
+    a = cls(_cfg(provider=provider, base_url=base, org="tenant-b"))
     assert a.branch_for_env("dev") == "dev"
     assert a.branch_for_env("prod") == "main"
 
 
 def test_branch_for_env_unknown_raises(adapter_factory):
     provider, cls, base = adapter_factory
-    a = cls(_cfg(provider=provider, base_url=base, org="acme"))
+    a = cls(_cfg(provider=provider, base_url=base, org="tenant-b"))
     with pytest.raises(KeyError):
         a.branch_for_env("staging-not-mapped")
 
@@ -91,15 +91,15 @@ def test_branch_for_env_unknown_raises(adapter_factory):
 
 def test_config_repo_url_substitutes_tenant(adapter_factory):
     provider, cls, base = adapter_factory
-    a = cls(_cfg(provider=provider, base_url=base, org="acme"))
+    a = cls(_cfg(provider=provider, base_url=base, org="tenant-b"))
     url = a.config_repo_url("foo")
     assert "foo-config" in url
-    assert "acme" in url
+    assert "tenant-b" in url
 
 
 def test_profile_repo_disabled_returns_none(adapter_factory):
     provider, cls, base = adapter_factory
-    a = cls(_cfg(provider=provider, base_url=base, org="acme"))
+    a = cls(_cfg(provider=provider, base_url=base, org="tenant-b"))
     assert a.profile_repo_url("foo") is None
 
 
@@ -109,7 +109,7 @@ def test_profile_repo_enabled_returns_url(adapter_factory):
         _cfg(
             provider=provider,
             base_url=base,
-            org="acme",
+            org="tenant-b",
             profile_enabled=True,
             profile_pattern="{tenant}-profile",
         )
@@ -123,7 +123,7 @@ def test_profile_repo_enabled_returns_url(adapter_factory):
 
 def test_web_url_includes_ref_and_path(adapter_factory):
     provider, cls, base = adapter_factory
-    a = cls(_cfg(provider=provider, base_url=base, org="acme"))
+    a = cls(_cfg(provider=provider, base_url=base, org="tenant-b"))
     url = a.web_url("foo", "main", "k8s/values.yaml")
     assert "foo-config" in url
     assert "main" in url
@@ -134,9 +134,9 @@ def test_web_url_includes_ref_and_path(adapter_factory):
 
 
 def test_github_clone_url_uses_ssh_form():
-    a = gh_mod.GitHubAdapter(_cfg(provider="github", base_url="https://github.com", org="acme"))
+    a = gh_mod.GitHubAdapter(_cfg(provider="github", base_url="https://github.com", org="tenant-b"))
     url = a.config_repo_url("foo")
-    assert url.startswith("git@github.com:acme/")
+    assert url.startswith("git@github.com:tenant-b/")
     assert url.endswith(".git")
 
 
@@ -150,7 +150,7 @@ def test_gitlab_supports_nested_groups():
 
 def test_gitlab_web_url_uses_dash_blob_segment():
     a = gl_mod.GitLabAdapter(
-        _cfg(provider="gitlab", base_url="https://gitlab.example.com", org="acme")
+        _cfg(provider="gitlab", base_url="https://gitlab.example.com", org="tenant-b")
     )
     assert "/-/blob/" in a.web_url("foo", "main", "x.yaml")
 
@@ -165,15 +165,15 @@ def test_bitbucket_server_uses_projects_path():
 
 def test_bitbucket_cloud_uses_workspace_src_path():
     a = bb_mod.BitbucketAdapter(
-        _cfg(provider="bitbucket", base_url="https://bitbucket.org", org="acme")
+        _cfg(provider="bitbucket", base_url="https://bitbucket.org", org="tenant-b")
     )
     url = a.web_url("foo", "main", "k8s.yaml")
-    assert "/acme/foo-config/src/main/" in url
+    assert "/tenant-b/foo-config/src/main/" in url
 
 
 def test_bitbucket_pr_creation_raises_clearly_until_implemented():
     a = bb_mod.BitbucketAdapter(
-        _cfg(provider="bitbucket", base_url="https://bitbucket.org", org="acme")
+        _cfg(provider="bitbucket", base_url="https://bitbucket.org", org="tenant-b")
     )
     with pytest.raises(RuntimeError) as exc:
         a.create_pr("foo", source_branch="x", target_branch="y", title="t", body="b")

@@ -7,7 +7,7 @@ from gitops_mcp.utils.profile import AwsProfile
 from gitops_mcp.utils.aws_session import AwsSession
 from gitops_mcp.utils.tsh_session import TshSession
 from gitops_mcp.utils.environment import Environment
-from gitops_mcp.utils.pingone import PingOne
+from gitops_mcp.utils.pingone import SSO
 from gitops_mcp.tenant.provisioning import Provisioning
 from gitops_mcp.tenant.endpoint import Endpoint
 from gitops_mcp.tenant.data_classes import TenantData, EnvironmentData
@@ -211,13 +211,13 @@ def enable_endpoint(tenant_dir, environment, product, endpoint_type, ticket, dry
     endpoint.create_merge_requests()
 
 
-### Enable SSO from PingOne to gitops-mcp ###
+### Enable SSO from SSO to gitops-mcp ###
 @tenant.command()
 @click.option('-c', '--tenant-dir', help='Tenant CSR directory name')
 @click.option('-t', '--ticket', help='Jira ticket number')
 @click.option('--dry-run', default=False, show_default=True, is_flag=True, help="Dry run (Skip merge request)")
 def enable_sso(tenant_dir, ticket, dry_run):
-    """ Enable SSO from PingOne to gitops-mcp """
+    """ Enable SSO from SSO to gitops-mcp """
 
     env = Environment.get_environment(tenant_dir=tenant_dir, environment_type='tenant-hub', jira_ticket=ticket, dry_run=dry_run)
     enable_sso_to_org(env)
@@ -226,17 +226,17 @@ def enable_sso(tenant_dir, ticket, dry_run):
         click.echo(f"Please review the changes in the CSR repo dir and create a merge request manually: {click.style(env.csr_path, fg='green')}")
         raise click.Abort()
 
-    mr_url = env.create_merge_request(repo_path=env.csr_path, message='Enable SSO from PingOne to gitops-mcp')
+    mr_url = env.create_merge_request(repo_path=env.csr_path, message='Enable SSO from SSO to gitops-mcp')
     click.echo(f"\n{click.style('Merge request:', fg='green')}\n{mr_url}")
 
 
-### Set user population in PingOne ###
+### Set user population in SSO ###
 @tenant.command()
-@click.option('-u', '--username', help='PingOne username (e.g Firstname.Lastname_ga_us1_user)')
-@click.option('-e', '--environment', help='PingOne environment', type=click.Choice(PingOne.env_names))
+@click.option('-u', '--username', help='SSO username (e.g Firstname.Lastname_ga_us1_user)')
+@click.option('-e', '--environment', help='SSO environment', type=click.Choice(SSO.env_names))
 def set_population(username, environment):
-    """ Set user population in PingOne """
+    """ Set user population in SSO """
 
-    env_name = environment or iterfzf(PingOne.env_names, prompt='Select PingOne environment: ')
-    pingone = PingOne(env_name)
+    env_name = environment or iterfzf(SSO.env_names, prompt='Select SSO environment: ')
+    pingone = SSO(env_name)
     pingone.update_user_population(username=username)

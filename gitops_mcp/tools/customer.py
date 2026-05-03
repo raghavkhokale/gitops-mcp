@@ -18,7 +18,7 @@ def tenant_info(tenant: str) -> dict:
 
     This tool does not have tenant data locally. Use Glean MCP to search
     the tenant data source spreadsheet for tenant information
-    including regions, Beluga version, environment status, and tenant type.
+    including regions, platform version, environment status, and tenant type.
     """
     return {
         "message": f"Tenant data for '{tenant}' is not available locally. Use Glean MCP to look up this tenant.",
@@ -57,20 +57,40 @@ def tenant_envs(tenant: str) -> dict:
 
 
 def tenant_gotchas(tenant: str, region: str | None = None) -> dict:
-    """Get known upgrade gotchas for a tenant from Confluence.
+    """Get known upgrade gotchas for a tenant.
 
-    Returns Confluence URLs where tenant-specific gotchas are documented.
+    Reads from ``cfg.fixtures.gotchas_file`` (a JSON map of
+    ``"<tenant>-<region>"`` keys to URL/path strings). If the config
+    points at no file, returns a "not configured" hint rather than
+    erroring — fork-friendly behavior so the tool stays usable
+    without forcing users to author a gotchas file.
     """
-    data_dir = Path(__file__).resolve().parent.parent / "data"
-    gotchas_file = data_dir / "tenant_gotchas.json"
+    from gitops_mcp.config import load_config
 
+    cfg = load_config()
+    configured = cfg.fixtures.gotchas_file
+    if not configured:
+        return {
+            "tenant": tenant,
+            "gotchas": {},
+            "message": (
+                "No gotchas file configured. Set fixtures.gotchas_file in "
+                "gitops.yaml to a JSON map of '<tenant>-<region>' → URL "
+                "(see examples/fixtures/tenant_gotchas.example.json)."
+            ),
+        }
+    gotchas_file = Path(configured).expanduser()
+    if not gotchas_file.is_absolute():
+        # Resolve relative to cwd (the user's project root) so a
+        # repo-local fixture path works the same way gitops.yaml itself does.
+        gotchas_file = Path.cwd() / gotchas_file
     if not gotchas_file.exists():
-        return {"error": "tenant_gotchas.json not found"}
+        return {"error": f"gotchas file not found: {gotchas_file}"}
 
     with open(gotchas_file) as f:
         gotchas = json.load(f)
 
-    # Look up by tenant-region key (e.g., "axa-eu1")
+    # Look up by tenant-region key (e.g., "tenant-a-eu1")
     if region:
         key = f"{tenant}-{region}"
         if key in gotchas:

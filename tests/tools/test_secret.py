@@ -22,7 +22,7 @@ class TestSecretCertHostApproval(unittest.TestCase):
     def test_cert_host_returns_awaiting_approval(self, mock_rb, mock_isfile):
         from gitops_mcp.tools.secret import secret_cert_host
 
-        result = secret_cert_host("axa", "dev", "/tmp/fake.pem")
+        result = secret_cert_host("tenant-a", "dev", "/tmp/fake.pem")
         self.assertEqual(result["status"], "awaiting_approval")
 
     @patch("pathlib.Path.is_file", return_value=True)
@@ -30,14 +30,14 @@ class TestSecretCertHostApproval(unittest.TestCase):
     def test_cert_host_registers_in_approval_store(self, mock_rb, mock_isfile):
         from gitops_mcp.tools.secret import secret_cert_host
 
-        result = secret_cert_host("axa", "dev", "/tmp/fake.pem")
+        result = secret_cert_host("tenant-a", "dev", "/tmp/fake.pem")
         exec_id = result["execution_id"]
         self.assertIn(exec_id, _store)
 
     def test_cert_host_missing_cert_returns_error(self):
         from gitops_mcp.tools.secret import secret_cert_host
 
-        result = secret_cert_host("axa", "dev", "/nonexistent/cert.pem")
+        result = secret_cert_host("tenant-a", "dev", "/nonexistent/cert.pem")
         self.assertIn("error", result)
 
 
@@ -48,20 +48,20 @@ class TestSecretCustomApproval(unittest.TestCase):
     def test_custom_returns_awaiting_approval(self):
         from gitops_mcp.tools.secret import secret_custom
 
-        result = secret_custom("axa", "dev", "my-secret", {"key": "val"})
+        result = secret_custom("tenant-a", "dev", "my-secret", {"key": "val"})
         self.assertEqual(result["status"], "awaiting_approval")
 
     def test_custom_registers_in_approval_store(self):
         from gitops_mcp.tools.secret import secret_custom
 
-        result = secret_custom("axa", "dev", "my-secret", {"key": "val"})
+        result = secret_custom("tenant-a", "dev", "my-secret", {"key": "val"})
         exec_id = result["execution_id"]
         self.assertIn(exec_id, _store)
 
     def test_custom_redacts_values_in_preview(self):
         from gitops_mcp.tools.secret import secret_custom
 
-        result = secret_custom("axa", "dev", "my-secret", {"password": "supersecret"})
+        result = secret_custom("tenant-a", "dev", "my-secret", {"password": "supersecret"})
         values_preview = result["secret"]["values_preview"]
         self.assertEqual(values_preview["password"], "***")
 
@@ -76,7 +76,7 @@ class TestSecretCustomApproval(unittest.TestCase):
         from gitops_mcp.tools._approval import execute_confirmed
         from gitops_mcp.tools.secret import secret_custom
 
-        result = secret_custom("axa", "dev", "my-secret", {"k": "v"})
+        result = secret_custom("tenant-a", "dev", "my-secret", {"k": "v"})
         exec_id = result["execution_id"]
 
         # Patch the inner closure to avoid real Environment/kubeseal calls

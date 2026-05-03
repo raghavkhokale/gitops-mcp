@@ -20,20 +20,18 @@ def initialize_kube_clients():
 
 
 def saml2login(profile):
-    ROLES = {
-        "us1-ga": "arn:aws:iam::711203063378:role/ping-pingcloud-beluga",
-        "us2-ga": "arn:aws:iam::155110520689:role/ping-pingcloud-beluga",
-        "eu1-ga": "arn:aws:iam::635392325194:role/ping-pingcloud-beluga",
-        "eu2-ga": "arn:aws:iam::639067534637:role/ping-pingcloud-beluga",
-        "au1-ga": "arn:aws:iam::029879541091:role/ping-pingcloud-beluga",
-        "au2-ga": "arn:aws:iam::590184030580:role/ping-pingcloud-beluga",
-        "sg1-ga": "arn:aws:iam::771891480626:role/ping-pingcloud-beluga",
-        "ca1-ga": "arn:aws:iam::022522666862:role/ping-pingcloud-beluga",
-        "us1-field": "arn:aws:iam::109601314657:role/ping-pingcloud-beluga",
-        "us1-preview": "arn:aws:iam::339804011417:role/ping-pingcloud-beluga",
-        "eu1-preview": "arn:aws:iam::783514465272:role/ping-pingcloud-beluga",
-    }
+    """Run ``saml2aws login`` for the given AWS profile.
 
+    The role-ARN per source-profile mapping that lived here in the
+    P1AS-flavored original (real account IDs for each region) has been
+    removed. Forks should set ``role_arn`` per source-profile in their
+    ``~/.aws/config`` and rely on saml2aws to pick it up — or override
+    via ``AWS_SAML_ROLE``.
+
+    For unattended logins, set ``CORP_LOGIN_USERNAME`` and
+    ``CORP_LOGIN_PASSWORD`` env vars; otherwise saml2aws will prompt
+    interactively.
+    """
     command = f"aws configure get source_profile --profile {profile}"
     p = subprocess.Popen(
         command.split(),
@@ -43,7 +41,7 @@ def saml2login(profile):
     )
     (output, err) = p.communicate()
     source_profile = output.strip()
-    role = ROLES.get(source_profile)
+    role = os.environ.get("AWS_SAML_ROLE")
 
     command = f"aws configure get region --profile {profile}"
     p = subprocess.Popen(
@@ -55,11 +53,16 @@ def saml2login(profile):
     (region, err) = p.communicate()
     region = region.strip()
 
-    if "root" in os.environ["HOME"]:
+    username = os.environ.get("CORP_LOGIN_USERNAME")
+    password = os.environ.get("CORP_LOGIN_PASSWORD")
+    if username and password and role:
         print(
             f"{ro.RED}\nCheck for MFA if session does not exist for {source_profile}\n{ro.RESET}"
         )
-        cmdLogin = f"saml2aws login --username {os.environ['USER']}@pingidentity.com --password {os.environ['CORP_PASSWORD']} --role {role} --skip-prompt -a {source_profile}"
+        cmdLogin = (
+            f"saml2aws login --username {username} --password {password} "
+            f"--role {role} --skip-prompt -a {source_profile}"
+        )
     else:
         cmdLogin = f"saml2aws login -a {source_profile}"
     os.system(cmdLogin)

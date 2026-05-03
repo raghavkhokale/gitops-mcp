@@ -138,6 +138,9 @@ def test_acme_render_has_no_leftover_p1as_strings(tmp_path, fixture):
     branding through hardcoded template strings."""
     r = _render(tmp_path / "scaffold", fixture)
     combined = "\n".join(r.values())
+    # Note: don't put "platform" in here — Acme's product_prefix is "platform"
+    # so it legitimately appears throughout the rendered docs. Same for
+    # "tenant", "main", etc.
     forbidden = ["P1AS", "p1as", "PingIdentity", "Ping Identity", "Beluga", "forgeblocks"]
     leaks = [tok for tok in forbidden if tok in combined]
     assert leaks == [], f"Acme render leaked: {leaks}"

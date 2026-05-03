@@ -8,7 +8,7 @@ from botocore.config import Config
 from click import style, secho, confirm, Abort
 from gitops_mcp.utils.common import run_cmd, run_management_server_command, get_config, get_environment_types, print_env_label, PORT_FWD_CMD, START_SESSION_CMD
 from gitops_mcp.utils.profile import AwsProfile
-from gitops_mcp.utils.pingone import PingOne
+from gitops_mcp.utils.pingone import SSO
 from gitops_mcp.tenant.port_forward import PortForward
 
 class AwsSession:
@@ -94,7 +94,7 @@ class AwsSession:
         """ Validate tenant environment """
 
         # No account id validation for non-GA environment
-        if self.role_name != get_config('RoleTypes', key='beluga') or '-ga' not in self.profile.source_profile:
+        if self.role_name != get_config('RoleTypes', key='platform') or '-ga' not in self.profile.source_profile:
             return True
 
         # Tenant environment domain
@@ -138,7 +138,7 @@ class AwsSession:
 
         # Optionally set user population
         if confirm(f"\n💡 Set the population to {style(self.profile.tenant_name, fg='green')}?"):
-            pingone = PingOne(env_name=f"GA-CAP-{self.profile.region_code.upper()}")
+            pingone = SSO(env_name=f"GA-CAP-{self.profile.region_code.upper()}")
             pingone.update_user_population(population=self.profile.tenant_name)
 
         port_forward = PortForward(service, local_port, debug=self.debug)

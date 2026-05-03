@@ -68,14 +68,21 @@ _references = json.loads(_ref_file.read_text())
 
 
 def _build_instructions(refs: dict) -> str:
-    """Build MCP server instructions from references.json.
+    """Build MCP server instructions for the LLM.
 
-    The instructions tell the LLM what each data source contains so it can
-    pick the right source for any question — not just anticipated ones.
+    Combines the static prose from ``references.json`` (rules + a
+    short data-source table) with config-derived facts (git host,
+    branch map, ticket trackers, etc.) loaded via ``load_config()``.
+    Any section that depends on missing config is skipped.
     """
-    lines = ["gitops-mcp — tools for managing gitops-mcp tenant environments.", ""]
+    from gitops_mcp.config import load_config
 
-    # Rules
+    cfg = load_config()
+    lines = [
+        f"{cfg.org.product_prefix}-mcp — GitOps tools for {cfg.org.name} tenant environments.",
+        "",
+    ]
+
     rules = refs.get("rules", [])
     if rules:
         lines.append("RULES:")
@@ -83,56 +90,54 @@ def _build_instructions(refs: dict) -> str:
             lines.append(f"{i}. {rule}")
         lines.append("")
 
-    # Data sources — describe what each source contains
     sources = refs.get("data_sources", {})
     if sources:
         lines.append("DATA SOURCES — use the right source for the question:")
         lines.append("")
         for name, source in sources.items():
+            if not isinstance(source, dict):
+                continue
             lines.append(f"  {name}:")
-            lines.append(f"    {source['description']}")
+            if "description" in source:
+                lines.append(f"    {source['description']}")
             if "url" in source:
                 lines.append(f"    URL: {source['url']}")
-            lines.append(f"    Contains: {', '.join(source['contains'])}")
-            lines.append(f"    How to access: {source['how_to_access']}")
+            if "contains" in source:
+                lines.append(f"    Contains: {', '.join(source['contains'])}")
+            if "how_to_access" in source:
+                lines.append(f"    How to access: {source['how_to_access']}")
             if "notes" in source:
                 lines.append(f"    Note: {source['notes']}")
             lines.append("")
 
-    # GitLab
-    gitlab = refs["gitlab"]
-    lines.append("GITLAB REPO URL PATTERNS:")
-    for name, pattern in gitlab["repo_url_patterns"].items():
-        lines.append(f"  {name}: {pattern}")
-    lines.append(f"  Local clones: {gitlab['local_clones']['path']}")
-    lines.append(f"  {gitlab['local_clones']['notes']}")
+    # Config-derived backend summary.
+    lines.append("CONFIGURED BACKENDS:")
+    lines.append(f"  git host: {cfg.git_host.provider} at {cfg.git_host.base_url}")
+    if cfg.git_host.config_repo.org_or_group:
+        lines.append(
+            f"  config repo pattern: {cfg.git_host.config_repo.org_or_group}/"
+            f"{cfg.git_host.config_repo.name_pattern}"
+        )
+    lines.append(f"  CD system: {cfg.cd_system.provider}")
+    lines.append(f"  identity: {cfg.identity.provider}")
+    lines.append(f"  tickets: {cfg.knowledge.tickets.provider}")
+    if cfg.knowledge.tickets.instances:
+        for inst in cfg.knowledge.tickets.instances:
+            projects = f" (projects: {', '.join(inst.projects)})" if inst.projects else ""
+            lines.append(f"    - {inst.name}: {inst.base_url}{projects}")
+    lines.append(f"  docs: {cfg.knowledge.docs.provider}")
+    if cfg.artifacts.provider != "none":
+        lines.append(f"  artifacts: {cfg.artifacts.provider}")
     lines.append("")
 
-    # Jira
-    lines.append("JIRA:")
-    for name, inst in refs["jira"]["instances"].items():
-        lines.append(f"  {name}: {inst['url']} (project: {inst['project_key']}) — {inst['description']}")
-    lines.append(f"  {refs['jira']['access']}")
-    lines.append("")
-
-    # Kubernetes cluster context
-    k8s = refs.get("kubernetes", {})
-    if k8s:
-        lines.append("KUBERNETES CLUSTER OPERATIONS:")
-        for note in k8s.get("cluster_query_notes", []):
-            lines.append(f"  - {note}")
-        lines.append("")
-        lines.append("  Common namespaces:")
-        for ns, desc in k8s.get("common_namespaces", {}).items():
-            lines.append(f"    {ns}: {desc}")
-        lines.append("")
-
-    # Compact references
-    lines.append(f"AWS Regions: {json.dumps(refs['aws']['regions'])}")
-    lines.append(f"Teleport: {refs['teleport']['proxy']} (auth: {refs['teleport']['auth']})")
-    tools = refs["platform_tools"]
-    lines.append(f"Kustomize: <=v2.0 uses {tools['kustomize']['<=v2.0']}, >=v2.1 uses {tools['kustomize']['>=v2.1']}. Helm: {tools['helm']}.")
-    lines.append(f"Environment Branches: {json.dumps(refs['environment_branches'])}")
+    if cfg.git_host.branch_map:
+        lines.append(
+            "Environment Branches: " + json.dumps(dict(cfg.git_host.branch_map))
+        )
+    if cfg.cluster_access.disabled_categories:
+        lines.append(
+            f"Disabled tool categories: {', '.join(cfg.cluster_access.disabled_categories)}"
+        )
     lines.append("")
     lines.append("For detailed references on any topic, call the references tool.")
 
@@ -440,7 +445,7 @@ def config_read(tenant: str, environment: str, path: str) -> str:
     snippet. See CLAUDE.md Workflow B + Source-of-Truth matrix.
 
     Args:
-        tenant: Tenant directory name (e.g. 'deloitte')
+        tenant: Tenant directory name (e.g. 'tenant-a')
         environment: Environment type ('dev', 'test', 'stage', 'prod', 'tenant-hub')
         path: Path inside the CSR (e.g. 'k8s-configs/base/custom-patches.yaml',
               'k8s-configs/dev/env_vars', 'k8s-configs/base/custom-resources/sealed-foo.yaml')
@@ -586,7 +591,7 @@ def config_render(
     The cache is reused if the CSR sha matches and the file is < 1 hour old.
 
     Args:
-        tenant: Tenant directory name (e.g. 'deloitte')
+        tenant: Tenant directory name (e.g. 'tenant-a')
         environment: Environment type ('dev', 'test', 'stage', 'prod', 'tenant-hub')
         target: What to render — one of:
                   'all'       — render every present microservice + platform (slow)
@@ -734,7 +739,7 @@ def config_render_resource(
     rendering the entire CSR.
 
     Args:
-        tenant: Tenant directory name (e.g. 'deloitte')
+        tenant: Tenant directory name (e.g. 'tenant-a')
         environment: Environment type ('dev', 'test', 'stage', 'prod')
         kind: Kubernetes resource kind (e.g. 'ConfigMap', 'Deployment')
         name: Resource name (e.g. 'nginx-configuration')

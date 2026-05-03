@@ -53,7 +53,7 @@ class EnvironmentData:
             memory_instances=memory_instance_type,
             kubernetes_arch=kubernetes_arch,
             eks_version=config.get("eks", {}).get("cluster_version", "NA"),
-            platform_version=config.get("beluga", {}).get("version", "NA"),
+            platform_version=config.get("platform", {}).get("version", "NA"),
             state=account.get("environment_state", "NA")
         )
 
