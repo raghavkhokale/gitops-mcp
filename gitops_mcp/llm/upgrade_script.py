@@ -1,7 +1,7 @@
 """Load the beops upgrade script source for the target version.
 
 Primary path: we are expected to be invoked from within a checkout of
-``p1as-upgrades`` (the engineer's working repo). Walking up from the
+``upgrades-repo`` (the engineer's working repo). Walking up from the
 current working directory locates that repo, and its **currently
 checked-out branch** is the authoritative source for both the script
 itself and the ``SUPPORTED_UPGRADE_VERSIONS`` list — no remote-branch
@@ -32,12 +32,12 @@ _SCRIPT_ROOT = "upgrade-scripts/beops-scripts"
 _REPO_OPERATIONS_PATH = f"{_SCRIPT_ROOT}/modules/repo_operations.py"
 
 
-def find_local_p1as_upgrades(start: Path | None = None) -> tuple[Path, str] | None:
-    """Walk up from ``start`` (default: cwd) looking for a p1as-upgrades checkout.
+def find_local_upgrades_repo(start: Path | None = None) -> tuple[Path, str] | None:
+    """Walk up from ``start`` (default: cwd) looking for a upgrades-repo checkout.
 
     Returns ``(repo_path, current_branch)`` or ``None`` if no matching
     git repo is found. The repo is matched by its ``origin`` URL ending
-    with ``/p1as-upgrades(.git)``. ``current_branch`` comes straight
+    with ``/upgrades-repo(.git)``. ``current_branch`` comes straight
     from ``git symbolic-ref HEAD`` — whatever the engineer is on *is*
     the authoritative source for this run.
     """
@@ -52,7 +52,7 @@ def find_local_p1as_upgrades(start: Path | None = None) -> tuple[Path, str] | No
             ).strip()
         except subprocess.CalledProcessError:
             continue
-        if not re.search(r"/p1as-upgrades(\.git)?/?$", url):
+        if not re.search(r"/upgrades-repo(\.git)?/?$", url):
             continue
 
         # Prefer the symbolic branch name; fall back to the raw SHA if detached.
@@ -76,16 +76,16 @@ def _resolve_script_source(
     """Resolve ``(repo_path, ref)`` for reading the script + version list.
 
     Priority:
-      1. Local ``p1as-upgrades`` checkout detected by walking up from cwd.
+      1. Local ``upgrades-repo`` checkout detected by walking up from cwd.
          Ref = the currently checked-out branch.
       2. Fallback: the clone under ``work_dir/repos/`` (cloned by the
          ensure-referenced-repos pass). Ref = best-match remote branch
          for the target version hint.
     """
-    local = find_local_p1as_upgrades()
+    local = find_local_upgrades_repo()
     if local is not None:
         repo, branch = local
-        log.info("Using local p1as-upgrades checkout at %s (branch %s)", repo, branch)
+        log.info("Using local upgrades-repo checkout at %s (branch %s)", repo, branch)
         return repo, branch
 
     if work_dir is None:
@@ -108,7 +108,7 @@ def _resolve_script_source(
     candidates.extend(["origin/master", "origin/main"])
     for candidate in candidates:
         if _run_git(repo, "rev-parse", "--verify", "--quiet", candidate) is not None:
-            log.info("Using cloned p1as-upgrades at %s (ref %s)", repo, candidate)
+            log.info("Using cloned upgrades-repo at %s (ref %s)", repo, candidate)
             return repo, candidate
     return None
 
@@ -119,7 +119,7 @@ def load_supported_upgrade_versions(
 ) -> list[str]:
     """Parse ``SUPPORTED_UPGRADE_VERSIONS`` from ``repo_operations.py``.
 
-    Reads from the local p1as-upgrades checkout when present, otherwise
+    Reads from the local upgrades-repo checkout when present, otherwise
     from a fallback clone. Returns ``[]`` if nothing can be resolved.
     """
     resolved = _resolve_script_source(work_dir, target_version_hint)
@@ -164,7 +164,7 @@ def load_upgrade_script(
 ) -> UpgradeScriptBundle | None:
     """Load ``03-upgrade.py`` and its ``modules/`` helpers.
 
-    Reads from the local p1as-upgrades checkout (current branch) when
+    Reads from the local upgrades-repo checkout (current branch) when
     present, otherwise from a freshly-cloned fallback. Returns ``None``
     if no source can be resolved.
     """

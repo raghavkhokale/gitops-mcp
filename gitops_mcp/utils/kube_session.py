@@ -1,4 +1,4 @@
-""" Kube session management for P1AS clusters. """
+""" Kube session management for gitops-mcp clusters. """
 from iterfzf import iterfzf
 from click import confirm, style
 from gitops_mcp.utils.pingone import PingOne
@@ -7,7 +7,7 @@ from gitops_mcp.tenant.port_forward import PortForward
 from gitops_mcp.utils.tsh_session import TshSession
 
 class KubeSession:
-    """ Manage connection to a P1AS Kubernetes environment via Teleport. """
+    """ Manage connection to a gitops-mcp Kubernetes environment via Teleport. """
 
     def __init__(self, cluster_name: str = None, tsh_session: TshSession = None, debug: bool=False):
 
@@ -20,7 +20,7 @@ class KubeSession:
         self.environment: str = self.cluster.get('environment')
         self.tenant_name: str = self.cluster.get('tenant')
         self.aws_region: str = self.cluster.get('region')
-        self.p1as_region: str = get_config('RegionTypes', value=self.aws_region)
+        self.region_code: str = get_config('RegionTypes', value=self.aws_region)
         self.stage: str = self.cluster.get('stage')
 
     def _select_cluster(self, cluster_name: str = None) -> str:
@@ -47,7 +47,7 @@ class KubeSession:
 
         # Optionally set user population
         if confirm(f"\n💡 Set the population to {style(self.tenant_name, fg='green')}?"):
-            pingone = PingOne(env_name=f"GA-CAP-{self.p1as_region.upper()}")
+            pingone = PingOne(env_name=f"GA-CAP-{self.region_code.upper()}")
             pingone.update_user_population(population=self.tenant_name)
 
         port_forward = PortForward(service=service, local_port=local_port, namespace=namespace)

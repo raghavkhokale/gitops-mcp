@@ -7,7 +7,9 @@ def add_pgo_karp_kustomization_patch(karpenter_enabled):
     """Add PGO Karpenter patches"""
     if not karpenter_enabled:
         return
-    kustomization_file = f"{ro.CLUSTER_STATE_REPO_LOC}/p1as-pingfederate/{ro.PRIMARY_REGION}/kustomization.yaml"
+    # TODO(phase-4): hardcoded microservice path; replace with config-driven adapter.
+    from gitops_mcp.manifest.generator import _MICROSERVICE_PREFIX
+    kustomization_file = f"{ro.CLUSTER_STATE_REPO_LOC}/{_MICROSERVICE_PREFIX}pingfederate/{ro.PRIMARY_REGION}/kustomization.yaml"
 
     with open(kustomization_file, "a") as f:
         f.write("\n\n")

@@ -11,7 +11,7 @@ def get_patch_file(patch_filepath: Path, patch_type: str, platform_version: str=
     if patch_filepath and patch_filepath.is_absolute() and patch_filepath.exists():
         return patch_filepath
 
-    # Otherwise, select a patch file from p1as/patches/ dir
+    # Otherwise, select a patch file from gitops_mcp/patches/ dir
     if patches := get_patches(patch_type, platform_version=platform_version):
         selected_patch = iterfzf(patches)
         return (PACKAGE_DIR / get_config('TemplatesDir', key='patches')).joinpath(selected_patch)
@@ -20,7 +20,7 @@ def get_patch_file(patch_filepath: Path, patch_type: str, platform_version: str=
     raise Abort()
 
 def get_patches(patch_type: str, platform_version: str = None) -> list[str]:
-    """List patches from p1as/patches/ dir"""
+    """List patches from gitops_mcp/patches/ dir"""
 
     patches_dir = PACKAGE_DIR / get_config('TemplatesDir', key='patches')
     patches = [f.name for f in patches_dir.glob(f"*-{patch_type}-patch*")]

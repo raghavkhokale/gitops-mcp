@@ -1,4 +1,4 @@
-"""Tests for ``p1as.config.loader``.
+"""Tests for ``gitops-mcp.config.loader``.
 
 Covers: schema validation against both reference fixtures, the four-layer
 merge order (defaults → user file → repo file → env vars), env-var coercion
@@ -176,6 +176,6 @@ def test_top_level_must_be_mapping(tmp_path):
 
 
 def test_branch_map_default_uses_main_not_master():
-    """Public default branch is ``main`` (modern git default), not P1AS's ``master``."""
+    """Public default branch is ``main`` (modern git default), not gitops-mcp's ``master``."""
     cfg = Config()
     assert cfg.git_host.branch_map["prod"] == "main"

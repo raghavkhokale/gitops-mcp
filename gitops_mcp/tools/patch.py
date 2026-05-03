@@ -100,10 +100,10 @@ def patch_kust(
     """
     from pathlib import Path
 
-    # Resolve the patch file. Bundled templates under p1as/patches/ have been
+    # Resolve the patch file. Bundled templates under gitops_mcp/patches/ have been
     # removed (Phase 2 refactor); patch_file MUST now be an absolute or
     # relative path to a YAML file the caller already constructed (typically
-    # via the /p1as:patch workflow's Phase B3 Edit/Write step).
+    # via the /gitops:patch workflow's Phase B3 Edit/Write step).
     try:
         from ..utils.common import read_yaml
 
@@ -114,7 +114,7 @@ def patch_kust(
             patch_content = (
                 f"(patch file '{patch_file}' not found on disk; "
                 "bundled templates have been removed — "
-                "construct the YAML via the /p1as:patch workflow first)"
+                "construct the YAML via the /gitops:patch workflow first)"
             )
     except Exception:
         patch_content = f"(patch file: {patch_file})"
@@ -177,9 +177,9 @@ def patch_custom(
     patch_file: str,
     patch_args: dict[str, str] | None = None,
 ) -> dict:
-    """DEPRECATED — bundled templates removed; use the /p1as:patch workflow instead.
+    """DEPRECATED — bundled templates removed; use the /gitops:patch workflow instead.
 
-    This function previously accepted a bundled template filename from p1as/patches/
+    This function previously accepted a bundled template filename from gitops_mcp/patches/
     and rendered it via Jinja2 variable substitution. The bundled templates have been
     deleted as part of the Phase 2 refactor. The template-rendering codepath in
     Patch.add_custom_patch raises NotImplementedError.
@@ -196,7 +196,7 @@ def patch_custom(
 
     This function is kept in place so callers receive a clear error rather than a
     missing-function error. It will reject bundled-template names (names that were
-    previously under p1as/patches/) and direct callers to the correct workflow.
+    previously under gitops_mcp/patches/) and direct callers to the correct workflow.
 
     Args:
         tenant: Tenant directory name
@@ -226,7 +226,7 @@ def patch_custom(
             "DEPRECATED: bundled templates removed. "
             "The confirm step will raise NotImplementedError if patch_file is a "
             "bare template name (not an absolute path to a file you already wrote). "
-            "Use the /p1as:patch workflow (CLAUDE.md Workflow B) instead."
+            "Use the /gitops:patch workflow (CLAUDE.md Workflow B) instead."
         ) if _is_template_name else (
             "This will modify custom-patches.yaml in the config-repo."
         ),
@@ -247,7 +247,7 @@ def patch_custom(
         if _is_tmpl:
             raise NotImplementedError(
                 f"'{_patch_file}' looks like a bundled template name. "
-                "Bundled templates have been removed. Use the /p1as:patch workflow: "
+                "Bundled templates have been removed. Use the /gitops:patch workflow: "
                 "read CSR state with config_read, construct the patch YAML from actual "
                 "state + user intent, then write it directly via the Edit tool. "
                 "See CLAUDE.md Workflow B and docs/historical-patch-recipes/ for "

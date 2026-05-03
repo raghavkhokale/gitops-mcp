@@ -59,10 +59,10 @@ class Patch:
 
         The legacy template-rendering codepath (Jinja2 variable substitution via
         get_template / get_template_variables) is no longer supported. Bundled patch
-        templates under p1as/patches/ have been deleted as part of the Phase 2
+        templates under gitops_mcp/patches/ have been deleted as part of the Phase 2
         refactor (see docs/historical-patch-recipes/ for preserved reference docs).
 
-        To apply a custom patch, use the /p1as:patch workflow which constructs patches
+        To apply a custom patch, use the /gitops:patch workflow which constructs patches
         from actual CSR state (config_read → construct → Edit). Do NOT pass a template
         filename to patch_custom; instead write the final YAML directly via the Edit
         tool inside a working branch from Workflow B Phase B2.
@@ -71,7 +71,7 @@ class Patch:
         """
         raise NotImplementedError(
             "The bundled-template codepath has been removed. "
-            "Use the /p1as:patch workflow: read CSR state with config_read, construct "
+            "Use the /gitops:patch workflow: read CSR state with config_read, construct "
             "the patch YAML from actual state + user intent, then write it directly "
             "via the Edit tool. See CLAUDE.md Workflow B and the Source-of-Truth "
             "matrix. Reference: docs/historical-patch-recipes/ for historical snippets."

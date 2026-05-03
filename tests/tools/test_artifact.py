@@ -1,4 +1,4 @@
-"""Tests for p1as/tools/artifact.py — approval wiring smoke tests."""
+"""Tests for gitops-mcp/tools/artifact.py — approval wiring smoke tests."""
 
 from __future__ import annotations
 

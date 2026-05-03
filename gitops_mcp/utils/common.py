@@ -326,7 +326,7 @@ def is_vpn_connected()-> None:
         raise Abort()
 
 def get_environment_types(exclude: str=None, add_all: bool=False)-> list[str]:
-    """ Get P1AS environment types """
+    """ Get gitops-mcp environment types """
 
     environments = get_config('EnvironmentTypes')
     if exclude in environments:
@@ -339,7 +339,7 @@ def get_environment_types(exclude: str=None, add_all: bool=False)-> list[str]:
 
 
 def get_product_types(exclude: list[str]=None)-> list[str]:
-    """ Get P1AS product types """
+    """ Get gitops-mcp product types """
 
     products = list(get_config('ProductTypes').keys())
     if exclude:

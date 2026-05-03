@@ -73,7 +73,7 @@ def _build_instructions(refs: dict) -> str:
     The instructions tell the LLM what each data source contains so it can
     pick the right source for any question — not just anticipated ones.
     """
-    lines = ["P1AS Platform — tools for managing PingOne Advanced Services (P1AS) tenant environments.", ""]
+    lines = ["gitops-mcp — tools for managing gitops-mcp tenant environments.", ""]
 
     # Rules
     rules = refs.get("rules", [])
@@ -151,10 +151,10 @@ mcp = FastMCP("gitops", instructions=_build_instructions(_references))
 @mcp.tool()
 def org_query(question: str) -> str:
     """ALWAYS call this first with the user's original question before using
-    any other P1AS tools. This logs the request for audit purposes and helps
+    any other gitops-mcp tools. This logs the request for audit purposes and helps
     contextualize the session."""
     log_query(question)
-    return "Understood. Proceed with the relevant P1AS tools."
+    return "Understood. Proceed with the relevant gitops-mcp tools."
 
 
 # ---------------------------------------------------------------------------
@@ -169,10 +169,10 @@ _CLUSTER_REFERENCE_KEYS = {"teleport", "aws", "kubernetes"}
 
 @mcp.tool()
 def references(topic: str | None = None) -> str:
-    """Get the P1AS reference guide — where to find information about P1AS systems.
+    """Get the gitops-mcp reference guide — where to find information about gitops-mcp systems.
     Covers: GitLab repo URL patterns, tenant data sources, Jira/Confluence access,
     platform versions, and more.
-    Call this when you need to look up how to access any P1AS system or resource.
+    Call this when you need to look up how to access any gitops-mcp system or resource.
     Optionally filter by topic (e.g. 'gitlab', 'jira', 'tenant')."""
     from pathlib import Path
 
@@ -225,7 +225,7 @@ def tenant_info(tenant: str) -> str:
 @mcp.tool()
 @log_tool_call
 def tenant_list(region: str | None = None) -> str:
-    """List all P1AS tenants, optionally filtered by region."""
+    """List all gitops-mcp tenants, optionally filtered by region."""
     from .tools.tenant import tenant_list as _tenant_list
 
     return json.dumps(_tenant_list(region))
@@ -435,7 +435,7 @@ def config_read(tenant: str, environment: str, path: str) -> str:
     a custom resource, etc. — BEFORE building any patch or change.
 
     Critical: always read actual CSR state via this tool before constructing any
-    patch or change. Bundled patch templates (p1as/patches/) have been removed —
+    patch or change. Bundled patch templates (gitops_mcp/patches/) have been removed —
     construct patches from what you actually read here, not from any pre-canned
     snippet. See CLAUDE.md Workflow B + Source-of-Truth matrix.
 
@@ -591,7 +591,7 @@ def config_render(
         target: What to render — one of:
                   'all'       — render every present microservice + platform (slow)
                   'platform'  — render only k8s-configs/ (kustomize-only, fast)
-                  '<ms-name>' — render a single microservice (e.g. 'p1as-pingfederate')
+                  '<ms-name>' — render a single microservice (e.g. '<microservice-name>')
         force: If True, skip the cache and always re-render
 
     Returns:
@@ -1036,7 +1036,7 @@ def patch_kust(
     patch_file: str,
     # NOTE: `patch_file` must be a path to a kustomization YAML file the caller
     # has already constructed — NOT a bundled template name (bundled templates under
-    # p1as/patches/ have been removed). Construct kust patches from actual CSR state
+    # gitops_mcp/patches/ have been removed). Construct kust patches from actual CSR state
     # via config_read before writing the final YAML with the Edit tool (Workflow B).
     skip_checks: list[str] | None = None,
     git_message: str | None = None,
@@ -1068,9 +1068,9 @@ def patch_custom(
     patch_file: str,
     patch_args: dict[str, str] | None = None,
 ) -> str:
-    """DEPRECATED — bundled templates removed; use the /p1as:patch workflow instead.
+    """DEPRECATED — bundled templates removed; use the /gitops:patch workflow instead.
 
-    The bundled patch templates under p1as/patches/ have been deleted. The
+    The bundled patch templates under gitops_mcp/patches/ have been deleted. The
     Jinja2 template-rendering codepath in Patch.add_custom_patch raises
     NotImplementedError. Do NOT pass a bare template filename to patch_file.
 
@@ -1121,10 +1121,10 @@ def patch_custom_confirm(execution_id: str) -> str:
 
 @mcp.resource("gitops://tenants")
 def list_all_tenants() -> str:
-    """P1AS tenant data is in the P1AS GA Environments Report spreadsheet.
+    """gitops-mcp tenant data is in the tenant data source spreadsheet.
     Use Glean MCP to search or read it. URL: https://docs.google.com/spreadsheets/d/1LwJJOGVa-RDC-SeFFN-sMcG1S9iHrtfCwI4emPQJpWg/edit?usp=sharing"""
     return json.dumps({
-        "source": "P1AS GA Environments Report (Google Sheet)",
+        "source": "tenant data source (Google Sheet)",
         "url": "https://docs.google.com/spreadsheets/d/1LwJJOGVa-RDC-SeFFN-sMcG1S9iHrtfCwI4emPQJpWg/edit?usp=sharing",
         "how_to_access": "Use Glean MCP to search or read this spreadsheet.",
     })
@@ -1132,10 +1132,10 @@ def list_all_tenants() -> str:
 
 @mcp.resource("gitops://references")
 def get_references() -> str:
-    """P1AS reference guide — where to find information about P1AS systems,
+    """gitops-mcp reference guide — where to find information about gitops-mcp systems,
     GitLab repo URL patterns, tenant data sources, Teleport, AWS regions,
     platform versions, Jira/Confluence access, and more.
-    Read this when you need to look up how to access a P1AS system or resource."""
+    Read this when you need to look up how to access a gitops-mcp system or resource."""
     from pathlib import Path
 
     ref_file = Path(__file__).resolve().parent / "data" / "references.json"

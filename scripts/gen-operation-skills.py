@@ -33,7 +33,7 @@ OVERRIDES_DIR = REPO_ROOT / ".claude" / "skills" / "_overrides"
 SKIP_PREFIXES = ("jira_", "docs_", "upgrade_")
 
 # Honor the same feature gate the server uses — categories listed in
-# P1AS_DISABLED_CATEGORIES are skipped at generation time too, so they don't
+# GITOPS_DISABLED_CATEGORIES are skipped at generation time too, so they don't
 # appear as skills in the plugin.
 import os as _os
 

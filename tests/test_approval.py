@@ -1,4 +1,4 @@
-"""Comprehensive tests for p1as/tools/_approval.py."""
+"""Comprehensive tests for gitops-mcp/tools/_approval.py."""
 
 from __future__ import annotations
 

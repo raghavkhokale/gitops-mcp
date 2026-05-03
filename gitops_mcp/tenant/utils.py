@@ -13,10 +13,10 @@ from gitops_mcp.utils.environment import Environment
 from gitops_mcp.tenant.version import Version
 from gitops_mcp.secret.custom_secret import CustomSecret
 
-def enable_pingone_to_p1as_sso(environment: Environment)-> None:
-    """ Enable PingOne to P1AS SSO """
+def enable_sso_to_org(environment: Environment)-> None:
+    """ Enable PingOne to gitops-mcp SSO """
 
-    echo(f"\nEnabling SSO from PingOne to P1AS for {style(environment, fg='green')}...\n")
+    echo(f"\nEnabling SSO from PingOne to gitops-mcp for {style(environment, fg='green')}...\n")
 
     secrets = {'CLIENT_ID': '', 'CLIENT_SECRET': '', 'DISPLAY_NAME': '', 'ISSUER': ''}
     for key, _ in secrets.items():
@@ -110,12 +110,12 @@ def print_env_status(tenant_dir: str=None, environment: str=None, profile_name: 
     else:
         env = Environment(aws_profile=AwsProfile(profile_name))
 
-    msg = f"{env.tenant_name} [{env.environment_type}] / {env.aws_profile.p1as_region.upper()} "
+    msg = f"{env.tenant_name} [{env.environment_type}] / {env.aws_profile.region_code.upper()} "
     echo(f"Printing the environment status for {style(msg, fg='cyan')}\n")
 
     ssm = SsmParameter(env.session.client('ssm'))
     ssm_metadata = loads(ssm.get_parameter_by_name(name='/pcpt/tenant/tenant-metadata'))['tenant-metadata']
-    http_metadata = Version(env.tenant_name, env.primary_region_p1as, [env.environment_type]).metadata
+    http_metadata = Version(env.tenant_name, env.primary_region_code, [env.environment_type]).metadata
     efs_metadata = env.session.client('efs').describe_file_systems(FileSystemId=ssm.get_parameter_by_name(name='/pcpt/service/storage/efs/uri'))['FileSystems'][0]
 
     def _format_efs(response: dict)-> str:
@@ -128,7 +128,7 @@ def print_env_status(tenant_dir: str=None, environment: str=None, profile_name: 
 
         return f'{mode} ({size})'
 
-    echo(f"Tenant Name:         {style(env.tenant_name + ' / ' + env.aws_profile.p1as_region.upper(), fg='green', bold=True)}")
+    echo(f"Tenant Name:         {style(env.tenant_name + ' / ' + env.aws_profile.region_code.upper(), fg='green', bold=True)}")
     echo(f"Environment:           {style(env.environment_type, fg='green', bold=True)}")
     echo(f"Created at:            {style(env.eks.created_at, fg='green')}")
     echo(f"AWS account id:        {style(env.aws_account_ids[env.aws_profile.aws_region], fg='green')}")
@@ -144,9 +144,9 @@ def print_env_status(tenant_dir: str=None, environment: str=None, profile_name: 
         if "v1.18" in env.platform_version:                     # EFS is used only in platform v1.18.x
             echo(f"EFS mode:              {style(_format_efs(efs_metadata), fg='green')}")
 
-    echo(f"Primary region:        {style(env.primary_region_p1as.upper() + ' (' + env.primary_region + ')', fg='green')}")
-    if env.secondary_regions_p1as:
-        secondary_regions = f"{', '.join(env.secondary_regions_p1as).upper()} ({', '.join([get_config('RegionTypes', key=r) for r in env.secondary_regions_p1as])})"
+    echo(f"Primary region:        {style(env.primary_region_code.upper() + ' (' + env.primary_region + ')', fg='green')}")
+    if env.secondary_region_codes:
+        secondary_regions = f"{', '.join(env.secondary_region_codes).upper()} ({', '.join([get_config('RegionTypes', key=r) for r in env.secondary_region_codes])})"
         echo(f"Secondary region(s):   {style(secondary_regions, fg='green')}")
 
     echo(f"Base DN:               {style(env.base_env_vars['USER_BASE_DN'], fg='green')}")
@@ -176,8 +176,8 @@ def print_aws_config(tenant_dir: str, environments: list[str]):
             aws_account_id = env.aws_account_ids[aws_region]
             region = get_config('RegionTypes', value=aws_region)
 
-            aws_profile = get_template(template='aws-profile.j2', tenant_name=env.tenant_name, environment=env.environment_type, aws_account_id=aws_account_id, stage=env.stage, p1as_region=region, aws_region=aws_region)
-            plugin_profile = get_template(template='aws-plugin.j2', tenant_name=env.tenant_name, environment=env.environment_type, aws_account_id=aws_account_id, stage=env.stage, p1as_region=region)
+            aws_profile = get_template(template='aws-profile.j2', tenant_name=env.tenant_name, environment=env.environment_type, aws_account_id=aws_account_id, stage=env.stage, region_code=region, aws_region=aws_region)
+            plugin_profile = get_template(template='aws-plugin.j2', tenant_name=env.tenant_name, environment=env.environment_type, aws_account_id=aws_account_id, stage=env.stage, region_code=region)
 
             profiles['AWS Config Profiles'].append(aws_profile)
             profiles['AWS Plugin Profiles'].append(plugin_profile)

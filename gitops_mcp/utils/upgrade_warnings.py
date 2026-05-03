@@ -1,4 +1,4 @@
-# P1AS Utilities Module
+# gitops-mcp Utilities Module
 from . import colors as color
 
 

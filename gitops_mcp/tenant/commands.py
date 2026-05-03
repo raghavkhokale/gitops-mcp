@@ -13,7 +13,7 @@ from gitops_mcp.tenant.endpoint import Endpoint
 from gitops_mcp.tenant.data_classes import TenantData, EnvironmentData
 from gitops_mcp.utils.common import get_config, get_environment_types
 from gitops_mcp.tenant.utils import print_nat_gateway_eips, print_env_status, print_health_checks, print_aws_config, \
-    login_aws, login_kube, select_aws_or_kube, is_sudoers_file, ensure_pf_anchor, enable_pingone_to_p1as_sso, get_shared_services_profile
+    login_aws, login_kube, select_aws_or_kube, is_sudoers_file, ensure_pf_anchor, enable_sso_to_org, get_shared_services_profile
 
 
 @click.group()
@@ -21,7 +21,7 @@ def tenant():
     """ Login and query into tenant environment(s) """
 
 
-### Login into a P1AS tenant environment via AWS profile or Kube (teleport) cluster ###
+### Login into a gitops-mcp tenant environment via AWS profile or Kube (teleport) cluster ###
 @tenant.command()
 @click.option('-p', '--profile_name', help='Login to management server by AWS profile')
 @click.option('-c', '--cluster_name', help='Login to Kube (teleport) cluster')
@@ -62,31 +62,31 @@ def login(profile_name, cluster_name, service, local_port, aws_only, kube_only, 
         click.echo("❌ No valid selection made.")
 
 
-### List all tenants in a P1AS region ###
+### List all tenants in a gitops-mcp region ###
 @tenant.command()
 @click.option('-p', '--profile', help='AWS config profile name (SharedServices only)')
-@click.option('-r', '--region', type=click.Choice(get_config('RegionTypes').keys()), help="P1AS region")
+@click.option('-r', '--region', type=click.Choice(get_config('RegionTypes').keys()), help="gitops-mcp region")
 @click.option('--to_csv', help="Export tenants data to a CSV file", is_flag=True, default=False)
 def list_tenants(profile, region, to_csv):
-    """ Show all tenants in a P1AS region """
+    """ Show all tenants in a gitops-mcp region """
 
     profile_name = profile or get_shared_services_profile(region)
     session = AwsSession(profile_name=profile_name)
-    click.echo(f"\nListing all tenants in {click.style(session.profile.p1as_region.upper(), fg='green')} ...\n")
+    click.echo(f"\nListing all tenants in {click.style(session.profile.region_code.upper(), fg='green')} ...\n")
 
     # Fetch all items from the DynamoDB table
     data = DynamoDB(session=session).get_tenants()
     # data = BackendAPI(session).list_tenants()                       # Due to limitation in Backend API can't find out multi-regions from the response
-    TenantData.print_table(data, session.profile.p1as_region, to_csv)
+    TenantData.print_table(data, session.profile.region_code, to_csv)
 
 
-#### Show all environments for a tenant in a P1AS region ###
+#### Show all environments for a tenant in a gitops-mcp region ###
 @tenant.command()
 @click.option('-c', '--dnsname', help='Tenant DNS name')
-@click.option('-r', '--region', type=click.Choice(get_config('RegionTypes').keys()), help="Tenant P1AS region")
+@click.option('-r', '--region', type=click.Choice(get_config('RegionTypes').keys()), help="Tenant gitops-mcp region")
 @click.option('--to_csv', help="Export environments data to a CSV file", is_flag=True, default=False)
 def list_envs(dnsname, region, to_csv):
-    """ Show all environment(s) for a tenant in a P1AS region """
+    """ Show all environment(s) for a tenant in a gitops-mcp region """
 
     # Validate that both dnsname and region are provided together
     if (dnsname and not region) or (region and not dnsname):
@@ -98,11 +98,11 @@ def list_envs(dnsname, region, to_csv):
 
     # If dnsname is not provided, then fetch all tenants in the region via BackendApi
     if not dnsname:
-        click.secho(f"\nFetching all tenants from {click.style(session.profile.p1as_region.upper(), fg='green')} ...\n")
+        click.secho(f"\nFetching all tenants from {click.style(session.profile.region_code.upper(), fg='green')} ...\n")
         tenants = backend_api.get_tenants()
         dnsname = iterfzf([c.get("tenant_dns_safe_name") for c in tenants], prompt="Select tenant: ")
 
-    click.secho(f"\nListing environments for {click.style(dnsname, fg='green')} in {click.style(session.profile.p1as_region.upper(), fg='green')} ...\n")
+    click.secho(f"\nListing environments for {click.style(dnsname, fg='green')} in {click.style(session.profile.region_code.upper(), fg='green')} ...\n")
     data = backend_api.get_environments(dnsname)
     EnvironmentData.print_table(data, to_csv)
 
@@ -111,7 +111,7 @@ def list_envs(dnsname, region, to_csv):
 @tenant.command()
 @click.option('-p', '--profile', help='AWS tenant-hub profile name for tenant')
 @click.option('-c', '--dnsname', help='Tenant DNS name')
-@click.option('-r', '--region', help='P1AS region', type=click.Choice(get_config('RegionTypes').keys()))
+@click.option('-r', '--region', help='gitops-mcp region', type=click.Choice(get_config('RegionTypes').keys()))
 def show_eips(profile, dnsname, region):
     """ Show NAT Gateway Egress IPs """
 
@@ -120,16 +120,16 @@ def show_eips(profile, dnsname, region):
         raise click.UsageError("Options '-c, --dnsname' and '-r, --region' must be used together.")
 
     aws_profile = AwsProfile(profile_name=profile or f'tenant-hub-{dnsname}@{region}')
-    tenant_profiles = AwsProfile.get_profiles(aws_profile.tenant_name, p1as_regions=[aws_profile.p1as_region])
+    tenant_profiles = AwsProfile.get_profiles(aws_profile.tenant_name, region_codes=[aws_profile.region_code])
 
-    click.echo(f"\nGetting NAT Gateway EIP(s) for {click.style(f'{aws_profile.tenant_name.title()} / {aws_profile.p1as_region.upper()}', fg='green')} ...\n")
+    click.echo(f"\nGetting NAT Gateway EIP(s) for {click.style(f'{aws_profile.tenant_name.title()} / {aws_profile.region_code.upper()}', fg='green')} ...\n")
     print_nat_gateway_eips(aws_profile_names=tenant_profiles)
 
 
 ### Show Route 53 health checks for a tenant (from tenant-hub account)###
 @tenant.command()
 @click.option('-c', '--dnsname', help='Tenant DNS name')
-@click.option('-r', '--region', help='P1AS primary region', type=click.Choice(get_config('RegionTypes').keys()))
+@click.option('-r', '--region', help='gitops-mcp primary region', type=click.Choice(get_config('RegionTypes').keys()))
 @click.option('-e', '--environment', help='Show provided environment only', type=click.Choice(['stage', 'prod']))
 @click.option('-p', '--product', help='Show provided product only', type=click.Choice(['pingaccess', 'pingfederate', 'pingdirectory']))
 def show_healthchecks(dnsname, region, environment, product):
@@ -140,7 +140,7 @@ def show_healthchecks(dnsname, region, environment, product):
         raise click.UsageError("Options '-c, --dnsname' and '-r, --region' must be used together.")
 
     # If tenant's chub profile name is found,  then use it directly, otherwise select from the list of tenant profiles
-    profiles = AwsProfile.get_profiles(environments=['tenant-hub'], dns_name=dnsname, p1as_regions=[region] if region else None)
+    profiles = AwsProfile.get_profiles(environments=['tenant-hub'], dns_name=dnsname, region_codes=[region] if region else None)
     tenant_profile = next(iter(profiles)) if len(profiles) == 1 else iterfzf(profiles, prompt="Select tenant's chub (primary) profile: ")
 
     click.echo(f"\nGetting health checks from {click.style(tenant_profile, fg='green')} ...\n")
@@ -211,22 +211,22 @@ def enable_endpoint(tenant_dir, environment, product, endpoint_type, ticket, dry
     endpoint.create_merge_requests()
 
 
-### Enable SSO from PingOne to P1AS ###
+### Enable SSO from PingOne to gitops-mcp ###
 @tenant.command()
 @click.option('-c', '--tenant-dir', help='Tenant CSR directory name')
 @click.option('-t', '--ticket', help='Jira ticket number')
 @click.option('--dry-run', default=False, show_default=True, is_flag=True, help="Dry run (Skip merge request)")
 def enable_sso(tenant_dir, ticket, dry_run):
-    """ Enable SSO from PingOne to P1AS """
+    """ Enable SSO from PingOne to gitops-mcp """
 
     env = Environment.get_environment(tenant_dir=tenant_dir, environment_type='tenant-hub', jira_ticket=ticket, dry_run=dry_run)
-    enable_pingone_to_p1as_sso(env)
+    enable_sso_to_org(env)
 
     if dry_run:
         click.echo(f"Please review the changes in the CSR repo dir and create a merge request manually: {click.style(env.csr_path, fg='green')}")
         raise click.Abort()
 
-    mr_url = env.create_merge_request(repo_path=env.csr_path, message='Enable SSO from PingOne to P1AS')
+    mr_url = env.create_merge_request(repo_path=env.csr_path, message='Enable SSO from PingOne to gitops-mcp')
     click.echo(f"\n{click.style('Merge request:', fg='green')}\n{mr_url}")
 
 

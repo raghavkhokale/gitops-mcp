@@ -7,9 +7,9 @@ from gitops_mcp.utils.common import get_config
 
 class Version:
     """ EKS and Beluga versions for tenant environments """
-    def __init__(self, tenant_name: str, p1as_region: str, environment_types: list[str]=None)-> None:
+    def __init__(self, tenant_name: str, region_code: str, environment_types: list[str]=None)-> None:
         self.tenant_name: str = tenant_name
-        self.p1as_region: str = p1as_region
+        self.region_code: str = region_code
         self._metadata: dict = self.get_metadata(environment_types=environment_types or get_config('EnvironmentTypes'))
         self.environment_types: list[str] = list(self.metadata.keys())
 
@@ -22,8 +22,8 @@ class Version:
         """" Get metadata for a tenant environment """
         metadata = {}
         for env in environment_types:
-            url = f'https://metadata.{self.tenant_name}.{self.p1as_region}.ping.cloud' if env == "tenant-hub" \
-                else f'https://metadata.{env}-{self.tenant_name}.{self.p1as_region}.ping.cloud'
+            url = f'https://metadata.{self.tenant_name}.{self.region_code}.ping.cloud' if env == "tenant-hub" \
+                else f'https://metadata.{env}-{self.tenant_name}.{self.region_code}.ping.cloud'
 
             try:
                 response = get(url, timeout=3)

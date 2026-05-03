@@ -1,14 +1,14 @@
-"""Helpers for loading the official P1AS upgrade guide.
+"""Helpers for loading the official gitops-mcp upgrade guide.
 
-The upgrade guide lives in the ``p1as-upgrades`` repo and provides
+The upgrade guide lives in the ``upgrades-repo`` repo and provides
 expected behavior, required manual steps, and version-specific
 guidance that the Copilot analysis cross-references against its
 findings.
 
 Per the tool's design, everything except the tenant's config-repo
 and profile-repo must be sourced directly from the remote. The
-``p1as-upgrades`` repo is cloned fresh into the per-run work directory
-(see :mod:`p1as_ai_upgrade_assistant.workspace`), and this module reads
+``upgrades-repo`` repo is cloned fresh into the per-run work directory
+(see :mod:`gitops_mcp.upgrade.workspace`), and this module reads
 the guide straight out of that clone's git object database using
 ``git show <ref>:<path>`` — no checkout, so no engineer's local
 working tree is ever mutated.
@@ -22,16 +22,16 @@ from pathlib import Path
 
 log = logging.getLogger(__name__)
 
-_UPGRADES_REPO_NAME = "p1as-upgrades"
+_UPGRADES_REPO_NAME = "upgrades-repo"
 
 
 def _find_upgrades_clone(work_dir: Path) -> Path | None:
-    """Locate the p1as-upgrades clone under ``work_dir/repos/``.
+    """Locate the upgrades-repo clone under ``work_dir/repos/``.
 
     ``workspace._repo_dir_name`` derives the clone directory from the full
-    remote path (e.g. ``ping-cloud-private-tenant_p1as-upgrades``), so we
+    remote path (e.g. ``<git-host>_<upgrades-repo>``), so we
     can't hard-code a directory name. Instead, find the clone whose
-    ``origin`` URL ends with ``/p1as-upgrades(.git)``.
+    ``origin`` URL ends with ``/upgrades-repo(.git)``.
     """
     repos_dir = work_dir / "repos"
     if not repos_dir.exists():
@@ -99,7 +99,7 @@ def load_upgrade_doc(
 ) -> str | None:
     """Load the official upgrade guide for the given version pair.
 
-    Reads the guide from the freshly-cloned ``p1as-upgrades`` repo in the
+    Reads the guide from the freshly-cloned ``upgrades-repo`` repo in the
     per-run work directory. Uses ``git show`` to read file contents at the
     appropriate remote branch ref without performing a checkout.
 
@@ -107,7 +107,7 @@ def load_upgrade_doc(
         current_version: e.g. ``"2.1"`` or ``"v2.1.1"`` (source version).
         target_version: e.g. ``"2.1.1"`` or ``"v2.2.0"`` (target version).
         work_dir: per-run work directory. The cloned repo is expected at
-            ``work_dir/repos/p1as-upgrades``. If ``None``, returns ``None``.
+            ``work_dir/repos/upgrades-repo``. If ``None``, returns ``None``.
 
     Returns:
         Markdown content of the upgrade guide, or ``None`` if not found.
@@ -118,7 +118,7 @@ def load_upgrade_doc(
 
     repo = _find_upgrades_clone(work_dir)
     if repo is None:
-        log.debug("p1as-upgrades clone not found under %s/repos", work_dir)
+        log.debug("upgrades-repo clone not found under %s/repos", work_dir)
         return None
 
     ref = _resolve_branch_ref(repo, target_version)

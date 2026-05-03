@@ -1,4 +1,4 @@
-"""Approval-state module for p1as MCP server.
+"""Approval-state module for gitops-mcp MCP server.
 
 All destructive operations use a two-step flow:
   1. Call the operation tool — it registers a pending execution and returns a

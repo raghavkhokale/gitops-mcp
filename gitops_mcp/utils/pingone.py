@@ -104,7 +104,7 @@ class PingOne:
         return self.environments[env_name]
 
     def _get_populations(self)-> dict[str, dict]:
-        """ Get all populations in a P1AS region. """
+        """ Get all populations in a gitops-mcp region. """
 
         url = f"{self.api_url}/environments/{self.env_id}/populations"
         response = get(url=url, headers=self.auth_header, timeout=30)

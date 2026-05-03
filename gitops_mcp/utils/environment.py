@@ -14,7 +14,7 @@ from gitops_mcp.utils.pods import Pods
 from gitops_mcp.utils.common import get_config, get_props, get_repo_path, create_merge_request, checkout_branch, get_remote_branches, get_environment_types, run_management_server_command, ensure_repo_fresh
 
 class Environment:
-    """ P1AS tenant environment """
+    """ gitops-mcp tenant environment """
     def __init__(self, tenant_dir: str=None, environment_type: str=None, new_branch: str=None, aws_profile: AwsProfile=None, dry_run: bool=False, read_only: bool=False):
         # If tenant_dir and environment_type not provided, then aws_profile must be provided
         self.tenant_dir: str = tenant_dir or aws_profile.tenant_name
@@ -63,13 +63,13 @@ class Environment:
 
         # Tenant regions
         self.primary_region: str = self.base_env_vars['PRIMARY_REGION']
-        self.primary_region_p1as: str = self.base_env_vars['PRIMARY_TENANT_DOMAIN'].split('.')[1].strip()
+        self.primary_region_code: str = self.base_env_vars['PRIMARY_TENANT_DOMAIN'].split('.')[1].strip()
 
         # First element would be primary region for multi-regions tenant
         self.aws_regions: list[str] = self._get_aws_regions()
-        self.p1as_regions: list[str] = self._get_p1as_regions()
+        self.region_codes: list[str] = self._get_region_codes()
         self.secondary_regions: list[str] = self.aws_regions[1:]
-        self.secondary_regions_p1as: list[str] = self.p1as_regions[1:]
+        self.secondary_region_codes: list[str] = self.region_codes[1:]
 
         # AWS account ids
         self.aws_account_ids: dict[str, str] = self._get_aws_account_id()
@@ -79,21 +79,24 @@ class Environment:
         self.tenant_name: str = self.base_env_vars['PRIMARY_TENANT_DOMAIN'].split('.')[0].strip()
 
         # First element would be primary profile for multi-regions tenant
-        self.profile_names: list[str] = [f'{self.environment_type}-{self.tenant_name}@{p1as_region}' for p1as_region in self.p1as_regions]
+        self.profile_names: list[str] = [f'{self.environment_type}-{self.tenant_name}@{region_code}' for region_code in self.region_codes]
         self.profile_name_primary: str = self.profile_names[0]
         self.profile_names_secondary: list[str] = self.profile_names[1:]
 
-        self.chub_profile_names: list[str] = [f'tenant-hub-{self.tenant_name}@{p1as_region}' for p1as_region in self.p1as_regions]
+        self.chub_profile_names: list[str] = [f'tenant-hub-{self.tenant_name}@{region_code}' for region_code in self.region_codes]
         self.chub_profile_name_primary: str = self.chub_profile_names[0]
         self.chub_profile_names_secondary: list[str] = self.chub_profile_names[1:]
 
-        # P1AS platform version
+        # gitops-mcp platform version
         self.platform_version: str = self.base_env_vars['K8S_GIT_BRANCH']
         self.platform_version_short: str = '.'.join(self.platform_version.split('.')[:2])
 
-        # Microservices directories in CSR repo
+        # Microservices directories in the config repo (CSR).
+        # TODO(phase-4): the "p1as-" prefix is P1AS-flavored; should derive
+        # from cfg.org.product_prefix once the config-driven adapter lands.
+        from gitops_mcp.manifest.generator import _MICROSERVICE_PREFIX
         self.microservices: dict[str, str] = {
-            d.name.removeprefix("p1as-"): d for d in self.csr_path.iterdir()
+            d.name.removeprefix(_MICROSERVICE_PREFIX): d for d in self.csr_path.iterdir()
             if d.is_dir() and d.name not in ["k8s-configs", "values-files", ".git"]
         }
 
@@ -130,7 +133,7 @@ class Environment:
 
     def __str__(self)-> str:
         """ Return environment as 'Tenant [environment] / US1, US2' """
-        return f"{self.tenant_name.capitalize()} [{self.environment_type}] / {', '.join([r.upper() for r in self.p1as_regions])}"
+        return f"{self.tenant_name.capitalize()} [{self.environment_type}] / {', '.join([r.upper() for r in self.region_codes])}"
 
     def __repr__(self) -> str:
         return self.__str__()
@@ -256,13 +259,13 @@ class Environment:
 
         return aws_account_ids
 
-    def _get_p1as_regions(self)-> list[str]:
-        """ Get p1as regions [primary, secondary(s)] """
-        p1as_regions = [self.primary_region_p1as]
+    def _get_region_codes(self)-> list[str]:
+        """ Get gitops-mcp regions [primary, secondary(s)] """
+        region_codes = [self.primary_region_code]
         if self.is_multi_cluster:
-            p1as_regions.extend([r.split('.')[1] for r in self.base_env_vars['SECONDARY_TENANT_DOMAINS'].split(',')])
+            region_codes.extend([r.split('.')[1] for r in self.base_env_vars['SECONDARY_TENANT_DOMAINS'].split(',')])
 
-        return p1as_regions
+        return region_codes
 
     def _get_aws_regions(self)-> list[str]:
         """ Get aws regions [primary, secondary(s)] """

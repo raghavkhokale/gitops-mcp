@@ -7,12 +7,12 @@ from gitops_mcp.utils.common import get_config, get_environment_types
 
 @click.group()
 def patch():
-    """ Apply patche(s) into P1AS environment """
+    """ Apply patche(s) into gitops-mcp environment """
 
 @patch.command()
 @click.option('-c', '--tenant-dir', help='Tenant CSR directory name')
 @click.option('-e', '--environment', type=click.Choice(get_config('EnvironmentTypes')))
-@click.option('-f', '--file', help='Custom patch YAML file', show_default="Select from p1as/patches/", type=click.Path(dir_okay=False, path_type=Path))
+@click.option('-f', '--file', help='Custom patch YAML file', show_default="Select from gitops_mcp/patches/", type=click.Path(dir_okay=False, path_type=Path))
 @click.option('-t', '--ticket', help='Jira ticket number')
 @click.option('-m', '--message', help='Git commit message')
 @click.option('-a', '--args', help='patch template argument(s) as key=value', multiple=True)
@@ -31,7 +31,7 @@ def custom(tenant_dir, environment, file, ticket, message, args, dry_run):
 @patch.command()
 @click.option('-c', '--tenant-dir', help='Tenant CSR directory name')
 @click.option('-e', '--environment', type=click.Choice(get_environment_types()))
-@click.option('-f', '--file', help='patch YAML file', show_default="Select from p1as/patches/", type=click.Path(dir_okay=False, path_type=Path))
+@click.option('-f', '--file', help='patch YAML file', show_default="Select from gitops_mcp/patches/", type=click.Path(dir_okay=False, path_type=Path))
 @click.option('-t', '--ticket', help='Jira ticket number')
 @click.option('-m', '--message', help='Git commit message')
 @click.option('-s', '--skip-check', help='Skip check', multiple=True, type=click.Choice(['all'] + Patch.ALL_CHECKS))

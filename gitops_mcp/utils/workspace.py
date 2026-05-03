@@ -1,10 +1,10 @@
 """Manage repo locations for analysis.
 
-CSR and profile-repo are read from the engineer's local clones under
-``~/pingcloud/tenants/<tenant>/`` (the tool only ``git fetch``es to
-update them — it never modifies the working tree).
+The config repo and profile-repo are read from the engineer's local
+clones under ``cfg.cluster_access.workspace_root/<tenant>/`` (the tool
+only ``git fetch``es to update them — it never modifies the working tree).
 
-All other reference repos (ping-cloud-base, p1as-*, etc.) are cloned
+All other reference repos (platform base + microservice apps) are cloned
 fresh from remote into a per-run temp dir and cleaned up at exit.
 """
 
@@ -31,8 +31,8 @@ PROFILE_REPO_HOSTS = [
 # Repos the tool needs for its own operation (not discoverable from CSR alone)
 ALWAYS_NEEDED: list[tuple[str, str]] = [
     (
-        "p1as-upgrades",
-        f"ssh://git@{GITLAB_CORP}/ping-cloud-private-tenant/p1as-upgrades.git",
+        "upgrades-repo",
+        f"ssh://git@{GITLAB_CORP}/ping-cloud-private-tenant/upgrades-repo.git",
     ),
 ]
 

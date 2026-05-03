@@ -29,7 +29,7 @@ from git import Repo
 from ruamel.yaml.comments import CommentedMap, CommentedSeq
 
 from . import teleport as tele
-from .p1as_utils import UPGRADE_WARNINGS
+from .upgrade_warnings import UPGRADE_WARNINGS
 
 # Logging configuration
 logging.basicConfig(level=logging.INFO, format="%(levelname)s: %(message)s")
@@ -385,8 +385,9 @@ def get_environment_info():
         for entry in CLUSTER_STATE_REPO_LOC.iterdir()
         if entry.is_dir() and entry.name not in ["k8s-configs", "values-files", ".git"]
     ]
-    # Umbrella charts list
-    UMBRELLA_CHARTS = ["p1as-cluster-tools"]
+    # Umbrella charts list — TODO(phase-4): config-driven via cfg.platform.umbrella_charts.
+    from gitops_mcp.manifest.generator import _MICROSERVICE_PREFIX
+    UMBRELLA_CHARTS = [f"{_MICROSERVICE_PREFIX}cluster-tools"]
 
     CWD = Path.cwd()
     LOGS_DIR = CWD / "logs"
@@ -1424,13 +1425,22 @@ def compare_path_against_repo(
     product = path_parts[1]
     full_local = f"{PROFILE_REPO_LOC}/{local_path}"
 
+    # TODO(phase-4): the GitLab URL pattern + microservice-prefix below are
+    # P1AS-specific. Replace with cfg.git_host.base_url + cfg.git_host.config_repo
+    # patterns + cfg.org.product_prefix once the git-host adapter lands.
+    from gitops_mcp.manifest.generator import _MICROSERVICE_PREFIX
+    _ms_dir = f"{CLUSTER_STATE_REPO_LOC}/{_MICROSERVICE_PREFIX}{product}"
+
     if repo_url is None:
-        if os.path.isdir(f"{CLUSTER_STATE_REPO_LOC}/p1as-{product}"):
-            repo_url = f"git@gitlab.corp.pingidentity.com:ping-cloud-private-tenant/p1as-apps/p1as-{product}.git"
+        if os.path.isdir(_ms_dir):
+            repo_url = (
+                f"git@gitlab.corp.pingidentity.com:ping-cloud-private-tenant/"
+                f"{_MICROSERVICE_PREFIX}apps/{_MICROSERVICE_PREFIX}{product}.git"
+            )
         else:
             repo_url = "git@gitlab.corp.pingidentity.com:ping-cloud-private-tenant/ping-cloud-base.git"
     if repo_path is None:
-        if os.path.isdir(f"{CLUSTER_STATE_REPO_LOC}/p1as-{product}"):
+        if os.path.isdir(_ms_dir):
             if "pingaccess" in product:
                 repo_path = (
                     os.path.join("profile", *path_parts[2:])

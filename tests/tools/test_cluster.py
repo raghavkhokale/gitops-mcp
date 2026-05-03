@@ -1,4 +1,4 @@
-"""Tests for p1as/tools/cluster.py — specifically the approval wiring."""
+"""Tests for gitops-mcp/tools/cluster.py — specifically the approval wiring."""
 
 from __future__ import annotations
 

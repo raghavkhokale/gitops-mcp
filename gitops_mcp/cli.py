@@ -5,11 +5,11 @@ Python functions in tools/ that the MCP server exposes — no LLM, no MCP
 protocol overhead.
 
 Usage:
-    p1as cluster connect -c axa -e dev
-    p1as cluster query "kubectl get pods -n ping-cloud"
-    p1as secret list -c axa -e dev
-    p1as patch list -c axa -e dev
-    p1as drift detect -c axa -e dev
+    gitops-mcp cluster connect -c axa -e dev
+    gitops-mcp cluster query "kubectl get pods -n ping-cloud"
+    gitops-mcp secret list -c axa -e dev
+    gitops-mcp patch list -c axa -e dev
+    gitops-mcp drift detect -c axa -e dev
 
 Output:
     Default is rich table/panel.  --json flag outputs raw JSON for scripting.
@@ -82,7 +82,7 @@ def _print(data: dict | list, title: str | None = None):
 @click.group(context_settings=dict(help_option_names=["-h", "--help"]))
 @click.option("--json", "use_json", is_flag=True, help="Output raw JSON (for scripting/CI).")
 def ops(use_json: bool):
-    """P1AS Platform — thin CLI calling the same tools as the MCP server."""
+    """gitops-mcp — thin CLI calling the same tools as the MCP server."""
     global _json_output
     _json_output = use_json
 
@@ -93,13 +93,13 @@ def shell_completion_cmd(shell):
     """Generate shell completion script.
 
     Install with:
-        eval "$(p1as-cli shell-completion zsh)"
+        eval "$(gitops-mcp-ops shell-completion zsh)"
     Or add to your shell profile:
-        p1as-cli shell-completion zsh >> ~/.zshrc
+        gitops-mcp-ops shell-completion zsh >> ~/.zshrc
     """
     import os
 
-    env_var = "_P1AS_CLI_COMPLETE"
+    env_var = "_GITOPS_MCP_OPS_COMPLETE"
     shell_map = {
         "bash": "bash_source",
         "zsh": "zsh_source",
@@ -123,7 +123,7 @@ def shell_completion_cmd(shell):
 def cluster():
     """Kubernetes cluster operations via Teleport.
 
-    Disabled when P1AS_DISABLED_CATEGORIES contains 'cluster' (default).
+    Disabled when GITOPS_DISABLED_CATEGORIES contains 'cluster' (default).
     """
     from gitops_mcp.server import category_enabled
 
@@ -131,7 +131,7 @@ def cluster():
         click.echo(
             "[cluster] Cluster operations are currently disabled in this tool.\n"
             "  Reason: pending creation of a read-only service account.\n"
-            "  To re-enable: remove 'cluster' from P1AS_DISABLED_CATEGORIES env var\n"
+            "  To re-enable: remove 'cluster' from GITOPS_DISABLED_CATEGORIES env var\n"
             "  (typically set in .mcp.json for Claude Code, or in your shell for CLI use).",
             err=True,
         )
@@ -207,7 +207,7 @@ def tenant_info_cmd(name):
 @tenant.command("list")
 @click.option("-r", "--region", default=None, help="Filter by region.")
 def tenant_list_cmd(region):
-    """List all P1AS tenants."""
+    """List all gitops-mcp tenants."""
     from gitops_mcp.tools.tenant import tenant_list
 
     _print(tenant_list(region), "Tenants")

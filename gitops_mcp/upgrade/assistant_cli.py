@@ -1,4 +1,4 @@
-"""CLI entry point for P1AS AI Upgrade Assistant (GitHub Copilot edition).
+"""CLI entry point for gitops-mcp AI Upgrade Assistant (GitHub Copilot edition).
 
 Workflow:
 1. Fetch config-repo and profile-repo
@@ -31,7 +31,7 @@ from ..llm.copilot_runner import CopilotResult, run_copilot
 from ..llm.instructions_prompt import build_instructions_prompt
 from ..llm.prompt import load_upgrade_doc
 from ..llm.upgrade_script import (
-    find_local_p1as_upgrades,
+    find_local_upgrades_repo,
     load_supported_upgrade_versions,
     load_upgrade_script,
     write_script_bundle,
@@ -119,7 +119,7 @@ def main(
     output_dir: str | None,
     verbose: bool,
 ) -> None:
-    """P1AS AI upgrade assistant (Copilot CLI edition)."""
+    """gitops-mcp AI upgrade assistant (Copilot CLI edition)."""
     logging.basicConfig(
         level=logging.DEBUG if verbose else logging.WARNING,
         format="%(levelname)s: %(message)s",
@@ -136,7 +136,7 @@ def main(
     run_dir.mkdir(parents=True, exist_ok=True)
 
     console.print()
-    console.rule(f"[bold cyan]P1AS Upgrade Assistant[/bold cyan]")
+    console.rule(f"[bold cyan]gitops-mcp Upgrade Assistant[/bold cyan]")
     console.print(f"  Tenant: [bold]{tenant}[/bold]  |  Environment: [bold]{environment}[/bold]")
     console.print(f"  Mode:     [bold]auto[/bold]")
     if not no_llm:
@@ -212,18 +212,18 @@ def _run_instructions(
 
     current_version = _get_version_from_env_vars(csr_path, base_ref)
 
-    # If we're already running from inside a p1as-upgrades checkout, use it
+    # If we're already running from inside a upgrades-repo checkout, use it
     # directly — the branch we're on *is* the authoritative source. Otherwise
     # clone it so we can read SUPPORTED_UPGRADE_VERSIONS and the script source.
-    local_upgrades = find_local_p1as_upgrades()
+    local_upgrades = find_local_upgrades_repo()
     if local_upgrades is not None:
         local_repo, local_branch = local_upgrades
         console.print(
-            f"  [dim]Using local p1as-upgrades checkout: {local_repo} "
+            f"  [dim]Using local upgrades-repo checkout: {local_repo} "
             f"(branch [bold]{local_branch}[/bold])[/dim]"
         )
     else:
-        console.print("[bold]Cloning p1as-upgrades (for script + version list)...[/bold]")
+        console.print("[bold]Cloning upgrades-repo (for script + version list)...[/bold]")
         ensure_referenced_repos(
             csr_path=csr_path,
             refs=[base_ref],
@@ -516,7 +516,7 @@ def _run_analyze(
     # All repos are cloned fresh into a temp work directory and cleaned up
     # after the run. This avoids depending on any engineer's local workspace.
     import tempfile
-    work_dir = Path(tempfile.mkdtemp(prefix="p1as-assistant-"))
+    work_dir = Path(tempfile.mkdtemp(prefix="gitops-upgrade-"))
     console.print(f"  [dim]Work dir: {work_dir}[/dim]")
 
     console.print("[bold]Cloning tenant repos...[/bold]")
@@ -575,7 +575,7 @@ def _run_analyze(
     console.print()
 
     # Discover and ensure every repo referenced by the CSR at both refs.
-    # This auto-clones any referenced repo (ping-cloud-base, p1as-apps/*,
+    # This auto-clones any referenced repo (ping-cloud-base, <microservice-apps>/*,
     # ping-cloud-dashboards, etc.) that the engineer doesn't have locally.
     console.print("[bold]Cloning referenced repos...[/bold]")
     ref_status = ensure_referenced_repos(
@@ -1117,7 +1117,7 @@ def _lookup_tenant_gotcha_url(*, csr_path: Path, ref: str) -> str | None:
 
     try:
         data = json.loads(
-            files("p1as_ai_upgrade_assistant.data")
+            files("gitops_mcp.upgrade.data")
             .joinpath("tenant_gotchas.json")
             .read_text()
         )

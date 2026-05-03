@@ -100,7 +100,7 @@ def test_mcp_json_is_valid_json_with_renamed_server(tmp_path):
     assert code == 0
 
     payload = json.loads((target / ".mcp.json").read_text())
-    # Server key derives from product_prefix (p1as fixture → "p1as").
+    # Server key derives from product_prefix (p1as.yaml fixture → "p1as").
     assert "mcpServers" in payload
     assert "p1as" in payload["mcpServers"]
     server = payload["mcpServers"]["p1as"]

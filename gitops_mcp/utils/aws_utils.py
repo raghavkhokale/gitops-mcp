@@ -287,7 +287,7 @@ def get_subnets(vpc_id: str, session: Session, attribute: str = None) -> list:
 
 def is_advanced_networking_enabled(session: Session) -> bool:
     """
-    Check if the environment has P1AS advanced networking enabled given the VPC ID
+    Check if the environment has gitops-mcp advanced networking enabled given the VPC ID
     """
 
     ## check if VPC uses a /22 CIDR block

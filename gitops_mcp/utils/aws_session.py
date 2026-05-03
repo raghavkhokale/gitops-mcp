@@ -107,7 +107,7 @@ class AwsSession:
 
         # Validate dev, test, stage, prod environment account
         if self.profile.environment_type in get_environment_types(exclude='tenant-hub') and \
-            all(v in domain for v in [self.profile.environment_type, self.profile.tenant_name, self.profile.p1as_region]):
+            all(v in domain for v in [self.profile.environment_type, self.profile.tenant_name, self.profile.region_code]):
             return True
 
         secho(f"\nThe tenant environment aws profile {self.profile.profile_name} doesn't match the domain {domain}", fg='red', bold=True)
@@ -138,7 +138,7 @@ class AwsSession:
 
         # Optionally set user population
         if confirm(f"\n💡 Set the population to {style(self.profile.tenant_name, fg='green')}?"):
-            pingone = PingOne(env_name=f"GA-CAP-{self.profile.p1as_region.upper()}")
+            pingone = PingOne(env_name=f"GA-CAP-{self.profile.region_code.upper()}")
             pingone.update_user_population(population=self.profile.tenant_name)
 
         port_forward = PortForward(service, local_port, debug=self.debug)

@@ -22,7 +22,7 @@ _AUTOMATION_SCRIPT_PAGES: dict[str, str] = {
 def _load_template() -> str:
     """Load the runbook prompt template from the bundled data directory."""
     return (
-        files("p1as_ai_upgrade_assistant.data")
+        files("gitops_mcp.upgrade.data")
         .joinpath("instructions_template.md")
         .read_text()
     )

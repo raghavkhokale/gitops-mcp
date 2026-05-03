@@ -1,6 +1,6 @@
 """Tenant tools — info, list, status, gotchas.
 
-Tenant data comes from the P1AS GA Environments Report spreadsheet in Google Drive.
+Tenant data comes from the tenant data source spreadsheet in Google Drive.
 Access it via Glean MCP. Do NOT use tenants.yaml — it is a stale static copy.
 """
 
@@ -17,27 +17,27 @@ def tenant_info(tenant: str) -> dict:
     """Get tenant details.
 
     This tool does not have tenant data locally. Use Glean MCP to search
-    the P1AS GA Environments Report spreadsheet for tenant information
+    the tenant data source spreadsheet for tenant information
     including regions, Beluga version, environment status, and tenant type.
     """
     return {
         "message": f"Tenant data for '{tenant}' is not available locally. Use Glean MCP to look up this tenant.",
-        "source": "P1AS GA Environments Report (Google Sheet)",
+        "source": "tenant data source (Google Sheet)",
         "url": CUSTOMER_SPREADSHEET_URL,
-        "suggested_glean_query": f"P1AS tenant {tenant} environment version region",
+        "suggested_glean_query": f"gitops-mcp tenant {tenant} environment version region",
     }
 
 
 def tenant_list(region: str | None = None) -> dict:
-    """List P1AS tenants.
+    """List gitops-mcp tenants.
 
     This tool does not have tenant data locally. Use Glean MCP to search
-    the P1AS GA Environments Report spreadsheet for the full tenant list.
+    the tenant data source spreadsheet for the full tenant list.
     """
-    query = f"P1AS tenants in {region}" if region else "P1AS GA Environments Report tenant list"
+    query = f"gitops-mcp tenants in {region}" if region else "tenant data source tenant list"
     return {
-        "message": "Tenant list is not available locally. Use Glean MCP to read the P1AS GA Environments Report spreadsheet.",
-        "source": "P1AS GA Environments Report (Google Sheet)",
+        "message": "Tenant list is not available locally. Use Glean MCP to read the tenant data source spreadsheet.",
+        "source": "tenant data source (Google Sheet)",
         "url": CUSTOMER_SPREADSHEET_URL,
         "suggested_glean_query": query,
     }
@@ -46,13 +46,13 @@ def tenant_list(region: str | None = None) -> dict:
 def tenant_envs(tenant: str) -> dict:
     """List all environments for a tenant.
 
-    Use Glean MCP to look up the tenant in the P1AS GA Environments Report.
+    Use Glean MCP to look up the tenant in the tenant data source.
     """
     return {
         "message": f"Environment data for '{tenant}' is not available locally. Use Glean MCP to look up this tenant.",
-        "source": "P1AS GA Environments Report (Google Sheet)",
+        "source": "tenant data source (Google Sheet)",
         "url": CUSTOMER_SPREADSHEET_URL,
-        "suggested_glean_query": f"P1AS {tenant} environments dev test stage prod",
+        "suggested_glean_query": f"gitops-mcp {tenant} environments dev test stage prod",
     }
 
 

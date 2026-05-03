@@ -20,7 +20,7 @@ class AwsProfile:
         # Parse metadata
         self.role_name = self.role_arn.split('/')[-1] if self.role_arn else ""
         self.aws_account_id = self.role_arn.split(':')[4] if self.role_arn else ""
-        self.p1as_region = self.source_profile.split('-', 1)[0] if self.source_profile else ""
+        self.region_code = self.source_profile.split('-', 1)[0] if self.source_profile else ""
         self.stage = self.source_profile.split('-', 1)[1] if "-" in self.source_profile else ""
         self.environment_type = "tenant-hub" if "tenant-hub" in self.profile_name else self.profile_name.split("-")[0]
         self.tenant_name = self.profile_name.split("@")[0][len(self.environment_type)+1:]
@@ -38,29 +38,29 @@ class AwsProfile:
         return iterfzf(all_profiles, prompt="Select the tenant AWS profile: ")
 
     @staticmethod
-    def get_profiles(dns_name: str = None, p1as_regions: list[str] = None, environments: list[str] = None) -> set[str]:
-        """ Get AWS profiles, optionally filtered by tenant DNS name, P1AS regions, and environments."""
+    def get_profiles(dns_name: str = None, region_codes: list[str] = None, environments: list[str] = None) -> set[str]:
+        """ Get AWS profiles, optionally filtered by tenant DNS name, gitops-mcp regions, and environments."""
 
         all_profiles = AwsConfigParser().list_profiles()
 
         def match(profile: str) -> bool:
             dns_match = dns_name == AwsProfile.get_dns_name(profile) if dns_name else True
-            region_match = profile.split('@')[-1] in p1as_regions if p1as_regions else True
+            region_match = profile.split('@')[-1] in region_codes if region_codes else True
             env_match =  any(env in profile.split('@')[0] for env in environments) if environments else True
             return dns_match and region_match and env_match
 
         return set(sorted((p for p in all_profiles if match(p))))
 
     @staticmethod
-    def get_p1as_regions(tenant_name: str) -> set[str]:
-        """ Get P1AS regions for a tenant """
+    def get_region_codes(tenant_name: str) -> set[str]:
+        """ Get gitops-mcp regions for a tenant """
         return {p.split('@')[1] for p in AwsProfile.get_profiles(tenant_name)}
 
     @staticmethod
-    def get_environments(tenant_name: str, p1as_region: str) -> set[str]:
-        """ Get environments for a tenant in a specific P1AS region """
+    def get_environments(tenant_name: str, region_code: str) -> set[str]:
+        """ Get environments for a tenant in a specific gitops-mcp region """
         profiles = AwsProfile.get_profiles(tenant_name)
-        envs = {p.split('-')[0] for p in profiles if p.split('@')[1] == p1as_region and p.split('-')[0] != 'tenant-hub'}
+        envs = {p.split('-')[0] for p in profiles if p.split('@')[1] == region_code and p.split('-')[0] != 'tenant-hub'}
         return {'tenant-hub' if e == 'tenant' else e for e in envs}
 
     @staticmethod

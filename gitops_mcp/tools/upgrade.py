@@ -1,6 +1,6 @@
 """Upgrade tools — analyze, pre-check, execute, post-check, rollback, dashboard.
 
-Wraps the p1as-ai-upgrade-assistant pipeline and beops upgrade scripts.
+Wraps the gitops-mcp upgrade pipeline pipeline and beops upgrade scripts.
 Destructive operations (execute, rollback) return a preview for user approval.
 """
 
