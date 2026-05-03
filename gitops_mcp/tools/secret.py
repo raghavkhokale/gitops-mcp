@@ -280,19 +280,26 @@ def secret_reconcile(tenant: str, environment: str) -> dict:
     try:
         from ..utils.common import run_cmd
 
-        # Get secrets from the cluster
-        cluster_output = run_cmd(
-            f"kubectl get secrets -n {namespace} -o jsonpath='{{.items[*].metadata.name}}'",
-            abort_on_error=False,
-        )
-        cluster_secrets = set(cluster_output.strip().split()) if cluster_output.strip() else set()
-
-        # Get secrets from git (sealed-secrets.yaml)
+        # Get secrets from git (sealed-secrets.yaml + custom-resources/)
         git_result = secret_list(tenant, environment)
         if "error" in git_result:
             return git_result
 
-        git_secret_names = {s["name"] for s in git_result.get("secrets", []) if s.get("name")}
+        git_entries = git_result.get("secrets", [])
+        git_secret_names = {s["name"] for s in git_entries if s.get("name")}
+        git_namespaces = {s["namespace"] for s in git_entries if s.get("namespace")}
+
+        # Query the cluster for each namespace the git side targets, then
+        # union the results. There's no single tenant-level namespace — each
+        # SealedSecret declares its own.
+        cluster_secrets: set[str] = set()
+        for ns in git_namespaces:
+            ns_output = run_cmd(
+                f"kubectl get secrets -n {ns} -o jsonpath='{{.items[*].metadata.name}}'",
+                abort_on_error=False,
+            )
+            if ns_output and ns_output.strip():
+                cluster_secrets.update(ns_output.strip().split())
 
         only_in_git = sorted(git_secret_names - cluster_secrets)
         only_in_cluster = sorted(cluster_secrets - git_secret_names)
