@@ -373,12 +373,12 @@ def pds_update_trust_manager_provider():
     dsconfig_loc = f"{ro.PROFILE_REPO_LOC}/profiles/pingdatasync/pd.profile/dsconfig"
     try:
         ro.replace_text(
-            f"{dsconfig_loc}/01-p1as-server-endpoint.dsconfig",
+            f"{dsconfig_loc}/01-legacy-server-endpoint.dsconfig",
             '--provider-name "Blind Trust"',
             '--provider-name "JVM-Default"',
         )
         ro.replace_text(
-            f"{dsconfig_loc}/01-p1as-server-endpoint.dsconfig",
+            f"{dsconfig_loc}/01-legacy-server-endpoint.dsconfig",
             "trust-manager-provider:Blind Trust",
             "trust-manager-provider:JVM-Default",
         )

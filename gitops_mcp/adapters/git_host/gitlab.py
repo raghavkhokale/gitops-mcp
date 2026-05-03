@@ -40,7 +40,7 @@ class GitLabAdapter(GitHostAdapter):
         if not self._pr.enabled or not self._pr.name_pattern:
             return None
         repo = expand_repo_pattern(self._pr.name_pattern, tenant=tenant)
-        # P1AS-flavored profile-repos live on a separate hostname
+        # legacy profile-repos live on a separate hostname
         # (e.g. profiles.devops.ping.cloud); honor that if set.
         if self._pr.host:
             return f"git@{self._pr.host}:{self._cr.org_or_group}/{repo}.git"

@@ -31,10 +31,10 @@ def _run_init(args: list[str]) -> tuple[int, str]:
     return result.exit_code, result.output or ""
 
 
-def test_init_p1as_fixture_writes_expected_files(tmp_path):
+def test_init_writes_expected_files(tmp_path):
     target = tmp_path / "scaffold"
     code, output = _run_init(
-        [str(target), "--config-from", str(FIXTURES / "p1as.yaml")]
+        [str(target), "--config-from", str(FIXTURES / "acme.yaml")]
     )
     assert code == 0, output
 
@@ -60,17 +60,17 @@ def test_init_p1as_fixture_writes_expected_files(tmp_path):
 def test_generated_gitops_yaml_round_trips(tmp_path):
     target = tmp_path / "scaffold"
     code, _ = _run_init(
-        [str(target), "--config-from", str(FIXTURES / "p1as.yaml")]
+        [str(target), "--config-from", str(FIXTURES / "acme.yaml")]
     )
     assert code == 0
 
     # The rendered gitops.yaml must validate against the same schema.
     cfg = load_config_from(target / "gitops.yaml")
-    assert cfg.org.name == "PingIdentity"
-    assert cfg.git_host.provider == "gitlab"
-    assert cfg.git_host.profile_repo.enabled is True
-    assert cfg.identity.proxy_host == "teleport.auth.forgeblocks.com"
-    assert len(cfg.knowledge.tickets.instances) == 2
+    assert cfg.org.name == "AcmeCorp"
+    assert cfg.git_host.provider == "github"
+    assert cfg.git_host.profile_repo.enabled is False
+    assert cfg.identity.provider == "none"
+    assert cfg.knowledge.tickets.provider == "github_issues"
 
 
 def test_acme_fixture_renders_minimal_scaffold(tmp_path):
@@ -95,28 +95,18 @@ def test_acme_fixture_renders_minimal_scaffold(tmp_path):
 def test_mcp_json_is_valid_json_with_renamed_server(tmp_path):
     target = tmp_path / "scaffold"
     code, _ = _run_init(
-        [str(target), "--config-from", str(FIXTURES / "p1as.yaml")]
+        [str(target), "--config-from", str(FIXTURES / "acme.yaml")]
     )
     assert code == 0
 
     payload = json.loads((target / ".mcp.json").read_text())
-    # Server key derives from product_prefix (p1as.yaml fixture → "p1as").
+    # Server key derives from product_prefix (acme.yaml fixture → "platform").
     assert "mcpServers" in payload
-    assert "p1as" in payload["mcpServers"]
-    server = payload["mcpServers"]["p1as"]
+    assert "platform" in payload["mcpServers"]
+    server = payload["mcpServers"]["platform"]
     assert server["command"] == "gitops-mcp-server"
-    # Cluster category disabled in fixture → propagated to env var.
+    # Cluster category disabled by default → propagated to env var.
     assert server["env"]["GITOPS_DISABLED_CATEGORIES"] == "cluster"
-
-
-def test_mcp_json_includes_atlassian_when_jira_or_confluence_configured(tmp_path):
-    target = tmp_path / "with-atlassian"
-    code, _ = _run_init(
-        [str(target), "--config-from", str(FIXTURES / "p1as.yaml")]
-    )
-    assert code == 0
-    payload = json.loads((target / ".mcp.json").read_text())
-    assert "atlassian" in payload["mcpServers"]
 
 
 def test_mcp_json_omits_atlassian_when_acme_config(tmp_path):
@@ -200,8 +190,8 @@ def test_default_target_is_current_dir(tmp_path, monkeypatch):
 def test_round_trip_yaml_is_well_formed(tmp_path):
     """Whatever we render must parse as YAML — no trailing-comma traps."""
     target = tmp_path / "scaffold"
-    _run_init([str(target), "--config-from", str(FIXTURES / "p1as.yaml")])
+    _run_init([str(target), "--config-from", str(FIXTURES / "acme.yaml")])
     raw = (target / "gitops.yaml").read_text()
     parsed = yaml.safe_load(raw)
     assert isinstance(parsed, dict)
-    assert "org" in parsed and parsed["org"]["name"] == "PingIdentity"
+    assert "org" in parsed and parsed["org"]["name"] == "AcmeCorp"

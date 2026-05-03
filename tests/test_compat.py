@@ -25,8 +25,6 @@ from gitops_mcp import _compat
         ("csr_list", "config_list"),
         ("csr_render", "config_render"),
         ("csr_render_resource", "config_render_resource"),
-        ("p1as_query", "org_query"),
-        ("p1as_references", "references"),
     ],
 )
 def test_alias_table_round_trips(old_name: str, new_name: str):
@@ -90,4 +88,4 @@ def test_compat_imports_expose_helpers():
     assert hasattr(_compat, "register_aliases")
     assert hasattr(_compat, "_ALIASES")
     assert isinstance(_compat._ALIASES, dict)
-    assert len(_compat._ALIASES) >= 10
+    assert len(_compat._ALIASES) >= 8

@@ -1,29 +1,21 @@
 """Backward-compatibility shim for renamed MCP tools.
 
-Phase 3 of the OSS refactor renamed several tools to drop the P1AS
-product prefix and the customer/CSR concepts. To keep external skill
-files working through one minor release after the cutover, the old
-names continue to be registered as MCP tools — they just delegate to
-the new names and emit a ``DeprecationWarning`` so the migration is
-visible in audit logs.
+Earlier in the project's history, several tools were renamed to
+generalize their concepts:
 
-Aliases (old name -> new name):
-    customer_info     -> tenant_info
-    customer_list     -> tenant_list
-    customer_envs     -> tenant_envs
-    customer_gotchas  -> tenant_gotchas
-    csr_read          -> config_read
-    csr_list          -> config_list
-    csr_render        -> config_render
-    csr_render_resource -> config_render_resource
-    p1as_query        -> org_query
-    p1as_references   -> references
+    customer_*   -> tenant_*
+    csr_*        -> config_*
 
-This file MUST be imported by ``gitops_mcp.server`` after the new
+To keep external skill files working through one minor release after
+the cutover, the old names continue to be registered as MCP tools —
+they just delegate to the new names and emit a ``DeprecationWarning``
+so the migration is visible in audit logs.
+
+This module MUST be imported by ``gitops_mcp.server`` after the new
 tools are registered so the aliases see the renamed callables.
 
-Removal: targeted for the next minor (track via ``audit.txt`` reduction
-in Phase 9). At removal, delete this module + the import in server.py.
+Removal: targeted for the next minor. At removal, delete this module
+and its import in ``server.py``.
 """
 from __future__ import annotations
 
@@ -41,8 +33,6 @@ _ALIASES: dict[str, str] = {
     "csr_list": "config_list",
     "csr_render": "config_render",
     "csr_render_resource": "config_render_resource",
-    "p1as_query": "org_query",
-    "p1as_references": "references",
 }
 
 

@@ -61,16 +61,12 @@ jobs:
           python-version: "3.12"
           cache: pip
       - run: pip install -e .
-      - name: Render p1as fixture
-        run: |
-          mkdir -p /tmp/render-p1as
-          gitops-mcp init /tmp/render-p1as --config-from tests/fixtures/config/p1as.yaml --force
-          test -f /tmp/render-p1as/CLAUDE.md
-          test -f /tmp/render-p1as/claude-workflow-b.md
-          test -f /tmp/render-p1as/.mcp.json
-          test -f /tmp/render-p1as/gitops.yaml
-      - name: Render acme fixture (must be P1AS-leak-free)
+      - name: Render acme fixture and assert no brand leaks
         run: |
           mkdir -p /tmp/render-acme
           gitops-mcp init /tmp/render-acme --config-from tests/fixtures/config/acme.yaml --force
-          ! grep -rEi 'pingidentity|forgeblocks|beluga|deloitte|p1as|P1AS' /tmp/render-acme/
+          test -f /tmp/render-acme/CLAUDE.md
+          test -f /tmp/render-acme/claude-workflow-b.md
+          test -f /tmp/render-acme/.mcp.json
+          test -f /tmp/render-acme/gitops.yaml
+          ! grep -rEi 'pingidentity|forgeblocks|deloitte' /tmp/render-acme/

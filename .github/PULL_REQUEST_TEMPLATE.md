@@ -15,8 +15,8 @@ the moved/renamed pieces. For a fix, name the bug. -->
 - [ ] `make format` ran clean
 - [ ] If touching MCP tool docstrings, `make skills` was run and the
       regenerated `build/skills/` was inspected
-- [ ] If touching `claude/` templates, both fixtures (`p1as.yaml` +
-      `acme.yaml`) render without leaking forbidden tokens
+- [ ] If touching `claude/` templates, the `acme.yaml` fixture
+      renders without leaking forbidden brand tokens
 - [ ] If adding a new adapter, contract tests under `tests/adapters/`
       cover it
 

@@ -22,7 +22,7 @@ def expand_repo_pattern(
     """Apply ``{tenant}`` and any provider-specific placeholders.
 
     The base loader supports ``{tenant}`` everywhere. Providers may
-    pass extras like ``{primary_region}`` for legacy P1AS-flavored
+    pass extras like ``{primary_region}`` for legacy legacy
     patterns; unknown placeholders are left intact (the format string
     semantics throw a KeyError otherwise).
     """

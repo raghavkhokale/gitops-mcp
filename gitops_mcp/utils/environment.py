@@ -92,7 +92,7 @@ class Environment:
         self.platform_version_short: str = '.'.join(self.platform_version.split('.')[:2])
 
         # Microservices directories in the config repo (CSR).
-        # TODO(phase-4): the "p1as-" prefix is P1AS-flavored; should derive
+        # TODO(phase-4): the "legacy-" prefix is legacy; should derive
         # from cfg.org.product_prefix once the config-driven adapter lands.
         from gitops_mcp.manifest.generator import _MICROSERVICE_PREFIX
         self.microservices: dict[str, str] = {

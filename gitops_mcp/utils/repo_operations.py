@@ -1426,7 +1426,7 @@ def compare_path_against_repo(
     full_local = f"{PROFILE_REPO_LOC}/{local_path}"
 
     # TODO(phase-4): the GitLab URL pattern + microservice-prefix below are
-    # P1AS-specific. Replace with cfg.git_host.base_url + cfg.git_host.config_repo
+    # legacy-only. Replace with cfg.git_host.base_url + cfg.git_host.config_repo
     # patterns + cfg.org.product_prefix once the git-host adapter lands.
     from gitops_mcp.manifest.generator import _MICROSERVICE_PREFIX
     _ms_dir = f"{CLUSTER_STATE_REPO_LOC}/{_MICROSERVICE_PREFIX}{product}"

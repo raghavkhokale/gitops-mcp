@@ -81,7 +81,7 @@ vars, later wins) is documented in
 
 Schema: see [`gitops_mcp/config/schema.py`](gitops_mcp/config/schema.py).
 Example configs: [`tests/fixtures/config/`](tests/fixtures/config/) —
-two reference flavors, one P1AS-style (regression fixture) and one
+two reference flavors, one legacy-style (regression fixture) and one
 fresh-OSS Acme-style.
 
 ## Workflow A and Workflow B

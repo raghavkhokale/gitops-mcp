@@ -1,9 +1,8 @@
-# Legacy config.yaml — kept here so the older `gitops_mcp.utils.common.get_config()`
+# Minimal config.yaml — kept here so the older `gitops_mcp.utils.common.get_config()`
 # helper still resolves. New code should use `gitops_mcp.config.load_config()`,
 # which reads the user-facing `gitops.yaml` (project root) + `~/.config/gitops-mcp/
 # config.yaml` (user-level).
 #
-# The P1AS-flavored original lives at examples/p1as/config/config.yaml.
 # These keys are intentionally minimal — concrete values flow through the
 # Pydantic schema, not this file.
 

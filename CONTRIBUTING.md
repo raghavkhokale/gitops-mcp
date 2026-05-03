@@ -37,8 +37,6 @@ gitops_mcp/
 └── …
 tests/                 # Mirror of the package layout; pytest discovers
                        # everything under here.
-examples/p1as/         # Regression goldens — the original P1AS-flavored
-                       # config + rendered docs. Not loaded at runtime.
 ```
 
 ## Adding a new backend adapter

@@ -119,12 +119,12 @@ package was installed).
 ## Step 6 — Verify deprecated-name aliases still work
 
 ```
-/gitops:p1as-references
+/gitops:customer-list
 ```
 
 (or call the MCP tool directly). Claude should warn about the
 deprecation but return results — the `_compat.py` shim is wrapping
-the new `references` tool under the old `p1as_references` name.
+the new `tenant_list` tool under the old `customer_list` name.
 
 ## Step 7 — Sanity-check the plugin marketplace integrity
 

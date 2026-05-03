@@ -7,10 +7,6 @@ from gitops_mcp.utils.profile import AwsProfile
 from gitops_mcp.utils.aws_session import AwsSession
 from gitops_mcp.utils.tsh_session import TshSession
 from gitops_mcp.utils.environment import Environment
-try:
-    from gitops_mcp.utils.pingone import SSO  # noqa: F401  P1AS-specific; see examples/p1as/utils/pingone.py
-except ImportError:
-    SSO = None  # type: ignore[assignment]
 from gitops_mcp.tenant.provisioning import Provisioning
 from gitops_mcp.tenant.endpoint import Endpoint
 from gitops_mcp.tenant.data_classes import TenantData, EnvironmentData
@@ -229,22 +225,5 @@ def enable_sso(tenant_dir, ticket, dry_run):
         click.echo(f"Please review the changes in the CSR repo dir and create a merge request manually: {click.style(env.csr_path, fg='green')}")
         raise click.Abort()
 
-    mr_url = env.create_merge_request(repo_path=env.csr_path, message='Enable SSO from SSO to gitops-mcp')
+    mr_url = env.create_merge_request(repo_path=env.csr_path, message='Enable SSO to org')
     click.echo(f"\n{click.style('Merge request:', fg='green')}\n{mr_url}")
-
-
-### Set user population in SSO ###
-# This subcommand depends on the P1AS-specific SSO client (pingone.py)
-# which lives under examples/p1as/. It's only registered when that
-# client is available — in the OSS install it's silently skipped.
-if SSO is not None:
-
-    @tenant.command()
-    @click.option('-u', '--username', help='SSO username (e.g Firstname.Lastname_ga_us1_user)')
-    @click.option('-e', '--environment', help='SSO environment', type=click.Choice(SSO.env_names))
-    def set_population(username, environment):
-        """ Set user population in SSO """
-
-        env_name = environment or iterfzf(SSO.env_names, prompt='Select SSO environment: ')
-        sso = SSO(env_name)
-        sso.update_user_population(username=username)

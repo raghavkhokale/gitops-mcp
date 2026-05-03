@@ -23,7 +23,7 @@ def saml2login(profile):
     """Run ``saml2aws login`` for the given AWS profile.
 
     The role-ARN per source-profile mapping that lived here in the
-    P1AS-flavored original (real account IDs for each region) has been
+    legacy original (real account IDs for each region) has been
     removed. Forks should set ``role_arn`` per source-profile in their
     ``~/.aws/config`` and rely on saml2aws to pick it up — or override
     via ``AWS_SAML_ROLE``.

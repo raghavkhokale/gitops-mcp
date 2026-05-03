@@ -11,5 +11,5 @@
       "how_to_access": "Use config_read / config_list / config_render MCP tools."
     }
   },
-  "_note": "Most reference data is now derived from gitops.yaml at runtime. See examples/p1as/data/references.json for the P1AS-flavored layout pre-genericization."
+  "_note": "Most reference data is derived from gitops.yaml at runtime."
 }

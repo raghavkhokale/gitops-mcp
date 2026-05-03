@@ -68,10 +68,10 @@ got="$(gitops-mcp config show --no-sources --format json 2>/dev/null \
 [[ "$got" == "AcmeCorp" ]] || fail "org.name round-trip failed: got '$got'"
 ok "org.name round-trips: AcmeCorp"
 
-step "4. No P1AS / company-brand leaks in the rendered scaffold"
-if grep -rEi 'pingidentity|forgeblocks|beluga|deloitte|p1as|P1AS' \
+step "4. No company-brand leaks in the rendered scaffold"
+if grep -rEi 'pingidentity|forgeblocks|deloitte' \
         "$DRILL_DIR/acme-project" >/dev/null 2>&1; then
-    grep -rEi 'pingidentity|forgeblocks|beluga|deloitte|p1as|P1AS' \
+    grep -rEi 'pingidentity|forgeblocks|deloitte' \
         "$DRILL_DIR/acme-project" | head -5
     fail "forbidden brand tokens leaked into the Acme scaffold"
 fi

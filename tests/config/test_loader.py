@@ -40,21 +40,6 @@ def _isolate(monkeypatch, tmp_path):
     reset_config()
 
 
-def test_p1as_fixture_validates():
-    cfg = load_config_from(FIXTURES / "p1as.yaml")
-    assert cfg.org.name == "PingIdentity"
-    assert cfg.git_host.provider == "gitlab"
-    assert cfg.git_host.base_url == "https://gitlab.corp.pingidentity.com"
-    assert cfg.git_host.profile_repo.enabled is True
-    assert cfg.git_host.branch_map["prod"] == "master"
-    assert cfg.identity.provider == "teleport"
-    assert cfg.identity.proxy_host == "teleport.auth.forgeblocks.com"
-    assert len(cfg.knowledge.tickets.instances) == 2
-    assert cfg.knowledge.tickets.instances[1].projects == ["P1ASSD"]
-    assert cfg.knowledge.docs.space_keys == ["ST"]
-    assert cfg.artifacts.buckets.primary == "csg-beluga"
-
-
 def test_acme_fixture_validates_with_minimal_keys():
     cfg = load_config_from(FIXTURES / "acme.yaml")
     assert cfg.org.name == "AcmeCorp"
@@ -70,9 +55,9 @@ def test_acme_fixture_validates_with_minimal_keys():
 
 def test_unknown_keys_rejected():
     # Baseline: the fixture itself is valid.
-    load_config_from(FIXTURES / "p1as.yaml")
+    load_config_from(FIXTURES / "acme.yaml")
     # Adding an unknown top-level key must be rejected.
-    data = yaml.safe_load((FIXTURES / "p1as.yaml").read_text())
+    data = yaml.safe_load((FIXTURES / "acme.yaml").read_text())
     data["totally_unknown_top_level_key"] = "boom"
     with pytest.raises(ValueError):
         Config.model_validate(data)
