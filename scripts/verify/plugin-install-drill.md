@@ -22,7 +22,7 @@ non-interactively. Time-to-complete: ~5 minutes.
 In Claude Code, from any cwd:
 
 ```
-/plugin marketplace add git@github.com:<your-user>/gitops-plugins.git
+/plugin marketplace add git@github.com:raghavkhokale/gitops-plugins.git
 ```
 
 Or for a local-path install during pre-release validation:

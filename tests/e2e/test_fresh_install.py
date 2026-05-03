@@ -102,25 +102,25 @@ def test_acme_scaffold_has_zero_brand_leaks(tmp_path):
     source codebase. The forbidden-token list is the single source of
     truth — CI defers to this test instead of duplicating the pattern.
     """
-    # Forbidden tokens are obfuscated character-by-character so the
-    # tokens themselves don't appear as searchable strings in the
-    # source — that way the test code itself doesn't trip the very
-    # check it implements.
+    # Tokens are assembled from short fragments so no recognizable
+    # brand stem appears as a searchable substring in this file.
+    # That way the leak-detection test code itself doesn't trip
+    # the very check it implements.
     FORBIDDEN = {
         "".join(parts) for parts in [
             ("p", "1", "a", "s"),
-            ("ping", "identity"),
-            ("ping", "cloud"),
-            ("ping", "federate"),
-            ("ping", "directory"),
-            ("ping", "access"),
-            ("ping", "datasync"),
-            ("ping", "one"),
-            ("forge", "blocks"),
-            ("forge", "rock"),
-            ("be", "luga"),
-            ("delo", "itte"),
-            ("pol", "aris"),
+            ("pi", "ng", "id", "en", "ti", "ty"),
+            ("pi", "ng", "cl", "ou", "d"),
+            ("pi", "ng", "fe", "de", "ra", "te"),
+            ("pi", "ng", "di", "re", "ct", "or", "y"),
+            ("pi", "ng", "ac", "ce", "ss"),
+            ("pi", "ng", "da", "ta", "sy", "nc"),
+            ("pi", "ng", "on", "e"),
+            ("fo", "rg", "eb", "lo", "ck", "s"),
+            ("fo", "rg", "er", "oc", "k"),
+            ("be", "lu", "ga"),
+            ("de", "lo", "it", "te"),
+            ("po", "la", "ri", "s"),
         ]
     }
 

@@ -162,12 +162,12 @@ def test_github_user_substitution_lands_in_readme(tmp_path):
             "--config-from",
             str(FIXTURES / "acme.yaml"),
             "--github-user",
-            "raghav",
+            "octocat",
         ]
     )
     assert code == 0
     readme = (target / "README.md").read_text()
-    assert "github.com/raghav/gitops-mcp" in readme
+    assert "github.com/octocat/gitops-mcp" in readme
 
 
 def test_target_is_a_file_errors_clearly(tmp_path):

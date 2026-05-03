@@ -8,7 +8,7 @@ adapter, a new MCP tool, or a fix to an existing one.
 ## Dev setup
 
 ```bash
-git clone https://github.com/<your-user>/gitops-mcp.git
+git clone https://github.com/raghavkhokale/gitops-mcp.git
 cd gitops-mcp
 make dev-install        # editable install with the [dev] extra
 make test               # runs the full pytest suite (~220 tests, <2s)

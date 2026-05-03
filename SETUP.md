@@ -74,7 +74,7 @@ footer (on stderr) lists which files contributed.
 
 ```
 # Inside Claude Code:
-/plugin marketplace add git@github.com:<your-user>/gitops-plugins.git
+/plugin marketplace add git@github.com:raghavkhokale/gitops-plugins.git
 /plugin install gitops@gitops-plugins
 ```
 

@@ -14,10 +14,11 @@ duplicating the text so the reference stays canonical.
 ## Reporting
 
 To report behavior that the linked document calls out as
-unacceptable, email the maintainer at
-**khokale.raghav@gmail.com**. Reports are reviewed privately;
-reporters will not be identified to the rest of the community
-without their consent.
+unacceptable, open a **private security advisory** on this
+repository (GitHub → Security → Advisories → "Report a
+vulnerability"). Reports are reviewed privately; reporters will
+not be identified to the rest of the community without their
+consent.
 
 ## Scope
 

@@ -1,5 +1,3 @@
-# Author: Raghav
-
 import json
 import os
 

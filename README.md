@@ -18,7 +18,7 @@ yours to invoke yourself.
 | | |
 |---|---|
 | `gitops-mcp` (this repo) | The Python package — CLI (`gitops-mcp ...`) + MCP server (`gitops-mcp-server`) + adapter framework + `init` scaffold. |
-| [`gitops-plugins`](https://github.com/<your-user>/gitops-plugins) | Claude Code plugin marketplace mirroring this repo's MCP-tool surface as `/gitops:*` skills. Install once, use from any cwd. |
+| [`gitops-plugins`](https://github.com/raghavkhokale/gitops-plugins) | Claude Code plugin marketplace mirroring this repo's MCP-tool surface as `/gitops:*` skills. Install once, use from any cwd. |
 
 ## Install
 
@@ -119,7 +119,7 @@ are read-only by design (no `sync` / `rollback` methods, ever).
 ## Development
 
 ```bash
-git clone https://github.com/<your-user>/gitops-mcp.git
+git clone https://github.com/raghavkhokale/gitops-mcp.git
 cd gitops-mcp
 make dev-install
 make test                          # 219 tests, ~1s

@@ -7,16 +7,17 @@ logged, an adapter executing untrusted input as a shell command, an
 auth-token leak, etc. — **please do not open a public GitHub issue
 for it.**
 
-Email **khokale.raghav@gmail.com** with:
+Open a **private security advisory** on this repository
+(GitHub → Security → Advisories → "Report a vulnerability") with:
 
 - A description of the issue.
 - Steps to reproduce (or a proof-of-concept where it's safe to share).
 - The version (`pip show gitops-mcp | grep Version`) and OS.
 - Any suggested fix, if you've worked one out.
 
-I'll acknowledge receipt within 5 business days and aim to share an
-initial assessment within 14 days. Where a fix is needed, I'll
-coordinate disclosure timing with the reporter.
+Acknowledgment within 5 business days; initial assessment within
+14 days. Where a fix is needed, disclosure timing is coordinated
+with the reporter.
 
 ## Supported versions
 

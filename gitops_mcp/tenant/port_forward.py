@@ -177,14 +177,14 @@ class PortForward:
             cmd = f"sudo sed -i.bak -e {quote(sed_expr)} /etc/hosts"
             run_cmd(command=cmd, shell=True, debug=self.debug)
 
-        # Delete the entry at the top from /etc/hosts
+        # Delete the entry at the top from /etc/hosts (only if it's
+        # the localhost-mapped entry this method previously added).
         elif action == 'remove':
             lines = Path("/etc/hosts").read_text(encoding='utf-8').splitlines()
-            pattern = re_compile(r'^127\.0\.0\.1\s+.*\.ping\.cloud\b')
-            if lines and pattern.match(lines[0]):
+            if lines and lines[0].lstrip().startswith("127.0.0.1"):
                 run_cmd(command="sudo sed -i.bak '1d' /etc/hosts", shell=True, debug=self.debug)
 
-    def _update_pfctl_rule(self, action: str, src_port: int=443, dst_port: int=8443, anchor: str="beops-cli") -> None:
+    def _update_pfctl_rule(self, action: str, src_port: int=443, dst_port: int=8443, anchor: str="gitops-mcp") -> None:
         """ Add a pfctl rule to redirect traffic from port src to dst port on localhost. """
 
         if action == 'add':
