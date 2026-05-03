@@ -10,6 +10,7 @@ from p1as.patch.commands import patch
 from p1as.misc.commands import misc
 from p1as.customer.commands import customer
 from p1as.config.cli import config_cli
+from p1as.config.init import init_command
 
 
 @click.group(context_settings=dict(help_option_names=['-h', '--help']))
@@ -25,6 +26,7 @@ cli.add_command(patch)
 cli.add_command(misc)
 cli.add_command(customer)
 cli.add_command(config_cli)
+cli.add_command(init_command)
 
 
 # --- New commands ---

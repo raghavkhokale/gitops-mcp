@@ -1,0 +1,19 @@
+# Example runbook: rotate TLS cert
+
+This file is an example — replace it with your own runbooks.
+
+When the docs provider is `markdown`, gitops-mcp searches every `.md`
+file under `cluster_access.workspace_root`'s parent's `docs/runbooks/`
+directory (this dir) by filename + first heading.
+
+## Steps
+
+1. Identify the tenant + env. Confirm with the operator.
+2. Pull the new cert from your secret manager. Verify the issuer + expiry.
+3. Run `gitops-mcp secret cert-host --tenant <name> --env <env>` to
+   construct the sealed-secret diff. Inspect the diff.
+4. On approval: apply the change via `gitops-mcp secret cert-host-confirm`
+   (this writes to the config repo on a feature branch — never directly
+   to a protected branch).
+5. Verify the merge request URL printed at the end. Don't merge
+   yourself; route to the on-call reviewer.

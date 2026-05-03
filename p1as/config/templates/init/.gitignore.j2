@@ -1,0 +1,16 @@
+# Local clones of tenant repos — managed by gitops-mcp at runtime.
+# Don't commit them; their source of truth is the git_host.
+tenants/*/
+
+# Audit logs (gitops-mcp middleware writes here).
+*.log
+
+# Editor / OS scratch.
+.DS_Store
+.idea/
+.vscode/
+
+# Python
+__pycache__/
+*.pyc
+.venv/

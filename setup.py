@@ -10,6 +10,8 @@ setup(
     package_data={
         "p1as": [
             "config/*.yaml",
+            "config/templates/init/*",
+            "config/templates/init/.*",
             "data/*.json",
             "data/*.md",
             "templates/*",

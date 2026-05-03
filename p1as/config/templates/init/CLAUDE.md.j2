@@ -1,0 +1,34 @@
+# {{ cfg.org.name }} — Claude Code Context
+
+This file is the entry point for Claude Code sessions in this project.
+The full Workflow A (info retrieval) and Workflow B (repo modification)
+rules + the source-of-truth matrix + the universal rules + the reference
+data live in the four `claude-*.md` files imported below.
+
+> **Note**: those four files will be rendered here once Phase 5 of the
+> gitops-mcp refactor is complete. Until then, this stub is a
+> placeholder. Run `gitops-mcp config show` to see what backends are
+> wired up; consult [https://github.com/{{ github_user | default("YOUR-USER") }}/gitops-mcp]
+> for the current Workflow A/B docs.
+
+## The two task types
+
+Every request falls into one of two categories:
+
+**Info retrieval** — the user wants a fact, answer, or investigation
+result. No changes to any repo or cluster. Use **Workflow A**.
+
+**Repository modification** — the user wants to change state in a git
+repo. Use **Workflow B** (a strict approval-gated ceremony — never
+bundles file change + commit + push + PR in one shot).
+
+Cluster mutations are not a valid task type — produce a paste-ready
+command for the user to run themselves, never execute.
+
+@./claude-workflow-a.md
+
+@./claude-workflow-b.md
+
+@./claude-universal-rules.md
+
+@./claude-reference.md
